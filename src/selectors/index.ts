@@ -1,5 +1,7 @@
 export { monogram } from "./monogram";
 export { relativeTime } from "./relative-time";
+export { dateTimeLabel, issueTimeLabel } from "./issue-time-label";
+export { statusActions, type StatusAction } from "./status-actions";
 export { sortProjects } from "./sort-projects";
 export { projectsByRecentUse } from "./recent-projects";
 export { paginate, type Page } from "./paginate";

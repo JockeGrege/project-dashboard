@@ -1,4 +1,5 @@
 import type { Issue, IssueStatus } from "@/domain";
+import { statusActions } from "@/selectors";
 import { useStoreApi } from "@/store";
 import { MenuItem, MenuLabel, MenuSeparator, Popover, TagPicker } from "@/ui";
 import styles from "./RowMenu.module.css";
@@ -10,7 +11,7 @@ interface RowMenuProps {
   onDelete: () => void;
 }
 
-/** Per-issue actions: edit, retag, and the three resolutions. */
+/** Per-issue actions: the resolutions, edit, retag, delete. */
 export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
   const store = useStoreApi();
 
@@ -23,6 +24,14 @@ export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
     <Popover triggerLabel="Issue actions" trigger={<span aria-hidden="true">⋯</span>}>
       {(close) => (
         <>
+          {/* Status changes first: closing an issue is the most common action. */}
+          {statusActions(issue.status).map((a) => (
+            <MenuItem key={a.status} onClick={() => setStatus(a.status, close)}>
+              {a.label}
+            </MenuItem>
+          ))}
+
+          <MenuSeparator />
           <MenuItem
             onClick={() => {
               onEditText();
@@ -45,21 +54,6 @@ export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
               size="sm"
             />
           </div>
-
-          <MenuSeparator />
-          {issue.status !== "open" ? (
-            <MenuItem onClick={() => setStatus("open", close)}>Reopen</MenuItem>
-          ) : null}
-          {issue.status !== "done" ? (
-            <MenuItem onClick={() => setStatus("done", close)}>
-              {issue.status === "open" ? "Mark done" : "Mark done instead"}
-            </MenuItem>
-          ) : null}
-          {issue.status !== "dismissed" ? (
-            <MenuItem onClick={() => setStatus("dismissed", close)}>
-              {issue.status === "open" ? "Dismiss" : "Dismiss instead"}
-            </MenuItem>
-          ) : null}
 
           <MenuSeparator />
           <MenuItem

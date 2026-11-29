@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Modal } from "./Modal";
+import { RemoteImage } from "./RemoteImage";
 import styles from "./Lightbox.module.css";
 
 interface LightboxProps {
@@ -41,7 +42,12 @@ export function Lightbox({ urls, index, onClose, onIndexChange }: LightboxProps)
       align="center"
       className={styles.panel}
     >
-      <img className={styles.image} src={urls[safe]} alt={`Attachment ${safe + 1}`} />
+      <RemoteImage
+        className={styles.image}
+        url={urls[safe]!}
+        alt={`Attachment ${safe + 1}`}
+        retryButton
+      />
 
       <button
         type="button"

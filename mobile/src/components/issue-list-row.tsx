@@ -1,13 +1,13 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Issue } from '@core/domain';
-import { relativeTime } from '@core/selectors/relative-time';
+import { issueTimeLabel } from '@core/selectors/issue-time-label';
 
 import { IssueActionsSheet } from '@/components/issue-actions-sheet';
 import { Lightbox } from '@/components/lightbox';
-import { STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
+import { RemoteImage } from '@/components/remote-image';
+import { ongoingRow, STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStoreApi } from '@/data/store-provider';
@@ -75,7 +75,7 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
   }
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, issue.status === 'ongoing' && ongoingRow(BrandSpace[2])]}>
       <StatusStamp status={issue.status} />
       <View style={styles.body}>
         <Text
@@ -95,14 +95,14 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
                 accessibilityLabel={`View image ${i + 1} of ${count}`}
                 onPress={() => setLightbox(i)}
                 style={styles.thumb}>
-                <Image source={{ uri: url }} style={styles.thumbImage} contentFit="cover" />
+                <RemoteImage url={url} style={styles.thumbImage} contentFit="cover" />
               </Pressable>
             ))}
           </ScrollView>
         ) : null}
         <View style={styles.trailing}>
           <TagChip tag={issue.tag} />
-          <Text style={styles.time}>{relativeTime(issue.createdAt, now)}</Text>
+          <Text style={styles.time}>{issueTimeLabel(issue.createdAt, now)}</Text>
         </View>
       </View>
       <Pressable
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.vault700,
   },
   thumbImage: { width: '100%', height: '100%' },
-  time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500, fontVariant: ['tabular-nums'] },
   menuBtn: {
     width: 40,
     height: 40,

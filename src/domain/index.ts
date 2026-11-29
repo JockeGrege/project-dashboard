@@ -1,6 +1,7 @@
 export {
   TAGS,
   ISSUE_STATUSES,
+  isUnresolved,
   PROJECT_SORTS,
   VIEW_MODES,
   MAX_ATTACHMENTS,

@@ -14,6 +14,10 @@
   color: var(--stamp-open);
 }
 
+.stamp[data-status="ongoing"] {
+  color: var(--ongoing);
+}
+
 .stamp[data-status="done"] {
   color: var(--stamp-done);
 }

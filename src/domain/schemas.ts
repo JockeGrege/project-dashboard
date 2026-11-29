@@ -11,13 +11,27 @@ import { z } from "zod";
  * single source of truth.
  */
 
-export const TAGS = ["bug", "enhancement", "documentation", "question"] as const;
+export const TAGS = [
+  "bug",
+  "enhancement",
+  "feature",
+  "design",
+  "documentation",
+  "question",
+] as const;
 export const tagSchema = z.enum(TAGS);
 export type Tag = z.infer<typeof tagSchema>;
 
-export const ISSUE_STATUSES = ["open", "done", "dismissed"] as const;
+export const ISSUE_STATUSES = ["open", "ongoing", "done", "dismissed"] as const;
 export const issueStatusSchema = z.enum(ISSUE_STATUSES);
 export type IssueStatus = z.infer<typeof issueStatusSchema>;
+
+/**
+ * Open and ongoing are both unresolved: no `resolvedAt`, shown in the recent
+ * feed, counted for "last activity". Ongoing only says work has started.
+ */
+export const isUnresolved = (status: IssueStatus): boolean =>
+  status === "open" || status === "ongoing";
 
 export const PROJECT_SORTS = ["name", "added", "activity"] as const;
 export const projectSortSchema = z.enum(PROJECT_SORTS);

@@ -4,6 +4,7 @@ import { Root } from "@/app/Root";
 import { registerServiceWorker } from "@/app/pwa";
 
 import "@/styles/fonts.css";
+import "virtual:design-tokens.css";
 import "@/styles/tokens.css";
 import "@/styles/reset.css";
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Issue } from "@/domain";
 import { useStoreApi } from "@/store";
-import { relativeTime } from "@/selectors";
+import { issueTimeLabel } from "@/selectors";
 import { ConfirmDialog, IssueRow, IssueTextArea, Lightbox } from "@/ui";
 import { RowMenu } from "./RowMenu";
 import styles from "./IssueListRow.module.css";
@@ -77,7 +77,7 @@ export function IssueListRow({ issue, now }: IssueListRowProps) {
         text={issue.text}
         status={issue.status}
         tag={issue.tag}
-        timeLabel={relativeTime(issue.createdAt, now)}
+        timeLabel={issueTimeLabel(issue.createdAt, now)}
         attachments={issue.attachments}
         onOpenImage={setLightbox}
         actions={

@@ -261,3 +261,97 @@ test("command search jumps to a project", async ({ page }) => {
   await expect(page).toHaveURL(/#\/project\//);
   await expect(page.getByRole("heading", { name: "mixer" })).toBeVisible();
 });
+
+test("a picked tag stays inside the composer card", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  const trigger = page.getByRole("button", { name: "Choose a tag" });
+  await trigger.click();
+  // The longest tag name — the widest chip the trigger has to hold.
+  await page.getByRole("group", { name: "Tag" }).getByRole("button", { name: "documentation" }).click();
+
+  // The trigger must grow to fit the chip, not centre it over a fixed-width
+  // box (which pushed it out past the card's left edge).
+  const card = page.getByLabel("New issue text").locator("xpath=ancestor::div[contains(@class,'composer')][1]");
+  const cardBox = (await card.boundingBox())!;
+  const chipBox = (await trigger.getByText("documentation").boundingBox())!;
+  const triggerBox = (await trigger.boundingBox())!;
+  expect(chipBox.x).toBeGreaterThanOrEqual(cardBox.x);
+  expect(chipBox.x).toBeGreaterThanOrEqual(triggerBox.x);
+  expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(triggerBox.x + triggerBox.width);
+});
+
+test("the issue menu leads with Mark done, above Edit text", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Issue actions" }).first().click();
+  const items = await page.getByRole("menuitem").allTextContents();
+  expect(items[0]).toBe("Mark done");
+  expect(items.indexOf("Mark done")).toBeLessThan(items.indexOf("Edit text"));
+});
+
+for (const width of [1280, 390]) {
+  test(`the tag control sits on the right, before the hint and Add (${width}px wide)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/#/");
+    await page.locator("body").press("ControlOrMeta+k");
+    await page.getByPlaceholder("Search projects and issues…").fill("core");
+    await page.getByRole("button", { name: "CO core project" }).click();
+    await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+    const tag = (await page.getByRole("button", { name: "Choose a tag" }).boundingBox())!;
+    const add = (await page.getByRole("button", { name: "Add", exact: true }).last().boundingBox())!;
+    expect(tag.x).toBeGreaterThan(width / 2); // on the right-hand side
+    expect(tag.x + tag.width).toBeLessThanOrEqual(add.x);
+
+    // Wide screens show the "⌘⏎ to add" hint between them: tag, hint, Add.
+    // Narrow screens hide it, and tag sits right next to Add.
+    const hint = page.getByText("⌘⏎ to add");
+    const next = (await hint.isVisible()) ? (await hint.boundingBox())! : add;
+    expect(tag.x + tag.width).toBeLessThanOrEqual(next.x);
+    expect(next.x - (tag.x + tag.width)).toBeLessThan(24); // neighbours, not opposite ends
+    if (await hint.isVisible()) expect(next.x + next.width).toBeLessThanOrEqual(add.x);
+  });
+}
+
+test("mark an issue ongoing: orange row, ◐ mark, still in the feed, back to open", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  const row = page.locator("[data-ongoing]");
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Issue actions" }).first().click();
+  const items = await page.getByRole("menuitem").allTextContents();
+  expect(items.slice(0, 3)).toEqual(["Mark done", "Mark ongoing", "Dismiss"]);
+  await page.getByRole("menuitem", { name: "Mark ongoing" }).click();
+
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("img", { name: "Ongoing" })).toBeVisible();
+
+  // The status filter has an "ongoing" chip that shows just this issue.
+  await page.getByRole("button", { name: "ongoing", exact: true }).click();
+  await expect(page.locator("[data-ongoing]")).toHaveCount(1);
+  await page.getByRole("button", { name: "all", exact: true }).last().click();
+
+  // Ongoing counts as unresolved: it stays in the dashboard's open-issues feed.
+  await page.getByRole("link", { name: /back/i }).click();
+  await expect(page.locator("a[data-ongoing]")).toHaveCount(1);
+
+  // And it can go back to open.
+  await page.locator("a[data-ongoing]").click();
+  await page.locator("[data-ongoing]").getByRole("button", { name: "Issue actions" }).click();
+  await page.getByRole("menuitem", { name: "Back to open" }).click();
+  await expect(page.locator("[data-ongoing]")).toHaveCount(0);
+});

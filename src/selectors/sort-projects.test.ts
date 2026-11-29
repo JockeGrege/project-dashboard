@@ -34,7 +34,7 @@ const issue = (
   attachments: [],
   createdAt,
   updatedAt,
-  resolvedAt: status === "open" ? null : updatedAt,
+  resolvedAt: status === "open" || status === "ongoing" ? null : updatedAt,
   deletedAt: null,
 });
 
@@ -80,6 +80,15 @@ describe("sortProjects", () => {
     expect(ids[0]).toBe("b");
     // a and c have no open issues -> sorted last, then A→Z
     expect(ids.slice(1)).toEqual(["a", "c"]);
+  });
+
+  it("activity: counts ongoing issues like open ones", () => {
+    const issues = [
+      issue("i1", "a", "ongoing", 900),
+      issue("i2", "b", "open", 400),
+    ];
+    const ids = sortProjects(projects, issues, "activity", NOW).map((p) => p.id);
+    expect(ids).toEqual(["a", "b", "c"]);
   });
 
   it("activity: uses max(createdAt, updatedAt) of open issues", () => {

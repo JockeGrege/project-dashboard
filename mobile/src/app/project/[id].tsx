@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TAG_LIST, type IssueStatus, type TagFilter } from '@core/domain';
+import { ISSUE_STATUSES, TAG_LIST, type IssueStatus, type TagFilter } from '@core/domain';
 import { filterProjectIssues } from '@core/selectors/filter-project-issues';
 import { monogram } from '@core/selectors/monogram';
 
@@ -33,9 +33,7 @@ const TAG_FILTERS: readonly { value: TagFilter; label: string }[] = [
 
 const STATUS_FILTERS: readonly { value: IssueStatus | 'all'; label: string }[] = [
   { value: 'all', label: 'all' },
-  { value: 'open', label: 'open' },
-  { value: 'done', label: 'done' },
-  { value: 'dismissed', label: 'dismissed' },
+  ...ISSUE_STATUSES.map((s) => ({ value: s, label: s })),
 ];
 
 // Ledger gutter: the rule sits on the right edge of the stamp column, as on the web.

@@ -52,9 +52,10 @@ export function IssueComposer({ projectId, onAdded }: IssueComposerProps) {
         onRemove={att.remove}
       />
       <div className={styles.controls}>
+        {/* Tag, hint and Add sit together on the right: pick a tag, then add. */}
         <Popover
           triggerLabel="Choose a tag"
-          align="start"
+          align="end"
           trigger={
             tag ? (
               <TagChip tag={tag} size="sm" />
