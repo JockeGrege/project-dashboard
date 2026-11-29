@@ -5,6 +5,10 @@ import { AuthGate } from '@/components/auth-gate';
 import { Brand } from '@/constants/brand';
 import { StoreProvider } from '@/data/store-provider';
 
+// The board is always the bottom of the stack, so a route opened from outside
+// (a share into the app on a cold start) still presents as a modal over it.
+export const unstable_settings = { anchor: 'index' };
+
 // Dark-only, like the web app's tokens. Navigator surfaces take the brand
 // colours so no white frame flashes between screens.
 const theme = {

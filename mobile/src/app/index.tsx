@@ -17,6 +17,7 @@ import { sortProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
 import { CategoryBay } from '@/components/category-bay';
+import { NewProjectTile } from '@/components/new-project-tile';
 import { useSignedInUser } from '@/components/auth-gate';
 import { ProjectTile } from '@/components/project-tile';
 import { Brand, BrandFont, BrandSpace } from '@/constants/brand';
@@ -75,11 +76,8 @@ export default function BoardScreen() {
       </Text>
     </Text>
   );
-  const empty = (
-    <Text style={[styles.muted, styles.empty]}>
-      No projects yet. Add one on the web app and it appears here.
-    </Text>
-  );
+  // The new-project tile is the flat grid's first cell, as on the web.
+  const flatCells: (Project | 'new')[] = ['new', ...ordered];
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -116,21 +114,24 @@ export default function BoardScreen() {
       ) : flat ? (
         <FlatList
           key={`flat-${columns}`}
-          data={ordered}
-          keyExtractor={(p) => p.id}
+          data={flatCells}
+          keyExtractor={(cell) => (cell === 'new' ? 'new-project' : cell.id)}
           numColumns={columns}
           columnWrapperStyle={columns > 1 ? styles.row : undefined}
           contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
           ListHeaderComponent={eyebrow}
-          renderItem={({ item }) => (
-            <ProjectTile
-              name={item.name}
-              accent={item.categoryId ? (accentByCategory.get(item.categoryId) ?? null) : null}
-              width={tileWidth}
-              onPress={() => open(item)}
-            />
-          )}
-          ListEmptyComponent={empty}
+          renderItem={({ item }) =>
+            item === 'new' ? (
+              <NewProjectTile width={tileWidth} />
+            ) : (
+              <ProjectTile
+                name={item.name}
+                accent={item.categoryId ? (accentByCategory.get(item.categoryId) ?? null) : null}
+                width={tileWidth}
+                onPress={() => open(item)}
+              />
+            )
+          }
           ListFooterComponent={footer}
         />
       ) : (
@@ -139,9 +140,13 @@ export default function BoardScreen() {
           data={groups}
           keyExtractor={(g) => g.key}
           contentContainerStyle={[styles.bays, { paddingBottom: bottomPad }]}
-          ListHeaderComponent={eyebrow}
+          ListHeaderComponent={
+            <View style={styles.baysHeader}>
+              {eyebrow}
+              <NewProjectTile variant="row" />
+            </View>
+          }
           renderItem={({ item }) => <CategoryBay group={item} width={width - 2 * GUTTER} onOpen={open} />}
-          ListEmptyComponent={empty}
           ListFooterComponent={footer}
         />
       )}
@@ -206,8 +211,8 @@ const styles = StyleSheet.create({
   grid: { paddingHorizontal: GUTTER, gap: GAP },
   // Bays sit further apart than tiles so each bay's tab clears the bay above.
   bays: { paddingHorizontal: GUTTER, gap: BrandSpace[5] + 4 },
+  baysHeader: { gap: BrandSpace[3] },
   row: { gap: GAP },
-  empty: { textAlign: 'center', marginTop: BrandSpace[6] },
   footer: {
     marginTop: BrandSpace[5],
     textAlign: 'center',
