@@ -129,3 +129,18 @@ export function toSettings(data: DocFields | undefined): Settings {
   const parsed = settingsSchema.safeParse(candidate);
   return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
 }
+
+/** Domain settings patch → document fields. `fromMillis` comes from the SDK in use. */
+export function settingsToDoc(
+  s: Partial<Settings>,
+  fromMillis: (ms: number) => unknown,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (s.cardsPerPage !== undefined) out.cards_per_page = s.cardsPerPage;
+  if (s.viewMode !== undefined) out.view_mode = s.viewMode;
+  if (s.sortOrder !== undefined) out.sort_order = s.sortOrder;
+  if (s.lastPurgeAt !== undefined) {
+    out.last_purge_at = s.lastPurgeAt === null ? null : fromMillis(s.lastPurgeAt);
+  }
+  return out;
+}

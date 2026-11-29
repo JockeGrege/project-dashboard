@@ -489,6 +489,24 @@ uses `FakeImageUploader` (local preview only, nothing uploaded), which is the
   nothing; a real lifecycle would mean moving uploads to storage we control
   (e.g. Cloudflare R2).
 
-Covered by **138 unit tests** + **13 emulator tests** (10 `FirestoreStore` integration,
+- **Android app shares the Store** — `mobile/` (Expo, React Native) imports
+  `src/domain`, `src/selectors` and `src/store` as-is. `FirestoreStore` no
+  longer imports a Firebase SDK: it takes a `FirestoreSdk` port
+  (`src/store/firestore-sdk.ts` — `collection`, `doc`, `newDoc`,
+  `onCollection`, `onDoc`, `setDoc`, `updateDoc`, `writeBatch`, `now`,
+  `fromMillis`) plus a db handle. The web passes `webFirestoreSdk`
+  (`src/firebase/firestore-sdk.ts`, Firebase Web SDK, named imports so
+  tree-shaking still works); Android passes `nativeFirestoreSdk`
+  (`mobile/src/firebase/firestore-sdk.ts`, React Native Firebase). So every
+  business rule — `resolvedAt`, soft delete, the one hard delete, category
+  reassignment — exists once for both apps. The read mappers
+  (`src/store/firestore-doc-mappers.ts`) are SDK-free for the same reason:
+  timestamps are read via `toMillis()`, which both SDKs' `Timestamp`s have.
+  Android resolves the web files' internal `@/` imports through a tsconfig
+  fallback path (`"@/*": ["./src/*", "../src/*"]`), which Expo's Metro
+  resolver honours the same way TypeScript does — so never create
+  `mobile/src/{domain,store,selectors,uploads}`.
+
+Covered by **143 unit tests** + **13 emulator tests** (10 `FirestoreStore` integration,
 3 rules) + **10 Playwright smoke tests**. `tsc`, `eslint` (architectural fences
 included), and `vite build` are clean.

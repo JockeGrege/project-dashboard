@@ -1,3 +1,4 @@
+import { getFirestore } from '@react-native-firebase/firestore';
 import {
   createContext,
   useContext,
@@ -7,26 +8,39 @@ import {
   type ReactNode,
 } from 'react';
 
-import type { StoreSnapshot } from '@core/store/store';
+import { FirestoreStore } from '@core/store/firestore-store';
+import type { Store, StoreSnapshot } from '@core/store/store';
 
-import { NativeFirestoreStore, type StoreReader } from './native-firestore-store';
+import { nativeFirestoreSdk } from '@/firebase/firestore-sdk';
 
-const StoreContext = createContext<StoreReader | null>(null);
+const StoreContext = createContext<Store | null>(null);
 
 /**
- * Opens the Firestore listeners. Mounted inside <AuthGate>, so it only ever
- * runs for the signed-in owner — the same ordering as the web app, where the
- * store is constructed only after the UID check.
+ * The web app's own FirestoreStore, driven by the native Firestore SDK — one
+ * implementation of every read and write rule for both apps. Mounted inside
+ * <AuthGate>, so listeners only open for the signed-in owner (same order as
+ * the web). The native SDK keeps an on-device cache, so after the first run
+ * the listeners fire from cache before the network answers.
  */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const store = useMemo(() => new NativeFirestoreStore(), []);
+  const store = useMemo(() => new FirestoreStore(nativeFirestoreSdk, getFirestore()), []);
   useEffect(() => () => store.dispose(), [store]);
   return <StoreContext.Provider value={store}>{children}</StoreContext.Provider>;
 }
 
+function useStoreContext(): Store {
+  const store = useContext(StoreContext);
+  if (!store) throw new Error('Store hooks must be used inside <StoreProvider>.');
+  return store;
+}
+
 /** The live dataset, re-rendering on every change. Same contract as the web `useStore()`. */
 export function useStore(): StoreSnapshot {
-  const store = useContext(StoreContext);
-  if (!store) throw new Error('useStore must be used inside <StoreProvider>.');
+  const store = useStoreContext();
   return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+/** The Store's mutations, for event handlers. Same contract as the web `useStoreApi()`. */
+export function useStoreApi(): Store {
+  return useStoreContext();
 }

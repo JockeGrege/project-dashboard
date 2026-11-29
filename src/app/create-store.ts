@@ -1,6 +1,7 @@
 import { createInMemoryStore, FirestoreStore, type Store } from "@/store";
 import { readRuntimeEnv } from "@/firebase/env";
 import { getDb } from "@/firebase/init";
+import { webFirestoreSdk } from "@/firebase/firestore-sdk";
 import { SEED } from "@/test/fixtures";
 
 /**
@@ -18,5 +19,5 @@ export function createAppStore(): Store {
   if (target === "memory") {
     return createInMemoryStore({ seed: SEED });
   }
-  return new FirestoreStore(getDb());
+  return new FirestoreStore(webFirestoreSdk, getDb());
 }

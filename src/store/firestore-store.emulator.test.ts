@@ -5,6 +5,7 @@ import {
   teardownTestEnv,
   waitFor,
 } from "@/test/emulator";
+import { webFirestoreSdk } from "@/firebase/firestore-sdk";
 import { FirestoreStore } from "./firestore-store";
 
 /**
@@ -16,7 +17,7 @@ let store: FirestoreStore;
 
 beforeEach(async () => {
   await clearFirestore();
-  store = new FirestoreStore(await makeStoreDb());
+  store = new FirestoreStore(webFirestoreSdk, await makeStoreDb());
   await waitFor(() => store.getSnapshot().status === "ready");
 });
 
