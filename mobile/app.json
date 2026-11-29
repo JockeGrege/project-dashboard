@@ -45,7 +45,8 @@
             "kotlinVersion": "2.4.0"
           }
         }
-      ]
+      ],
+      "./plugins/with-gradle-jvm-memory"
     ],
     "experiments": {
       "typedRoutes": true,
