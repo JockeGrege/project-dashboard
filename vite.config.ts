@@ -1,7 +1,21 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig, type Plugin } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
+import { tokensToCss } from "./src/design/tokens";
+
+// Serves the shared design tokens (src/design/tokens.ts — also read by the
+// Android app) as CSS custom properties, without a generated file in git.
+// Vite watches config imports, so editing tokens.ts restarts the dev server.
+function designTokens(): Plugin {
+  const id = "virtual:design-tokens.css";
+  const resolved = `\0${id}`;
+  return {
+    name: "hypomone-design-tokens",
+    resolveId: (source) => (source === id ? resolved : undefined),
+    load: (moduleId) => (moduleId === resolved ? tokensToCss() : undefined),
+  };
+}
 
 // GitHub Pages project site is served from /project-dashboard/.
 // A custom domain or <user>.github.io repo would use "/".
@@ -10,6 +24,7 @@ const base = process.env.VITE_BASE ?? "/project-dashboard/";
 export default defineConfig({
   base,
   plugins: [
+    designTokens(),
     react(),
     VitePWA({
       registerType: "autoUpdate",
