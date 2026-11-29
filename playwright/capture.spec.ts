@@ -261,3 +261,26 @@ test("command search jumps to a project", async ({ page }) => {
   await expect(page).toHaveURL(/#\/project\//);
   await expect(page.getByRole("heading", { name: "mixer" })).toBeVisible();
 });
+
+test("a picked tag stays inside the composer card", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  const trigger = page.getByRole("button", { name: "Choose a tag" });
+  await trigger.click();
+  // The longest tag name — the widest chip the trigger has to hold.
+  await page.getByRole("group", { name: "Tag" }).getByRole("button", { name: "documentation" }).click();
+
+  // The trigger must grow to fit the chip, not centre it over a fixed-width
+  // box (which pushed it out past the card's left edge).
+  const card = page.getByLabel("New issue text").locator("xpath=ancestor::div[contains(@class,'composer')][1]");
+  const cardBox = (await card.boundingBox())!;
+  const chipBox = (await trigger.getByText("documentation").boundingBox())!;
+  const triggerBox = (await trigger.boundingBox())!;
+  expect(chipBox.x).toBeGreaterThanOrEqual(cardBox.x);
+  expect(chipBox.x).toBeGreaterThanOrEqual(triggerBox.x);
+  expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(triggerBox.x + triggerBox.width);
+});

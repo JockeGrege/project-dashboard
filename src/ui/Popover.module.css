@@ -7,7 +7,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  /* A floor, not a fixed size: icon triggers (⋯) stay 24×24, but wider content
+     (the composer's tag chip) grows the button instead of spilling out of it
+     on both sides — which pushed the chip past the card's left edge. */
+  min-width: 24px;
   height: 24px;
   border-radius: var(--radius-sm);
   color: var(--ink-500);
