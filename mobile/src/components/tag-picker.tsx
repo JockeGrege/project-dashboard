@@ -2,13 +2,22 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { TAG_LIST, type Tag } from '@core/domain';
 
-import { BrandFont, BrandRadius, BrandSpace, BrandTag } from '@/constants/brand';
+import { Brand, BrandFont, BrandRadius, BrandSpace, BrandTag } from '@/constants/brand';
 
 /**
  * Native counterpart of the web's src/ui/TagPicker.tsx: four chips,
  * single-select, optional — tapping the active chip clears it.
  */
-export function TagPicker({ value, onChange }: { value: Tag | null; onChange: (tag: Tag | null) => void }) {
+export function TagPicker({
+  value,
+  onChange,
+  allowClear = false,
+}: {
+  value: Tag | null;
+  onChange: (tag: Tag | null) => void;
+  /** Show an explicit "none" chip. Off in capture flows, where no selection already means none. */
+  allowClear?: boolean;
+}) {
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Tag">
       {TAG_LIST.map((meta) => {
@@ -31,6 +40,21 @@ export function TagPicker({ value, onChange }: { value: Tag | null; onChange: (t
           </Pressable>
         );
       })}
+      {allowClear ? (
+        <Pressable
+          accessibilityRole="radio"
+          accessibilityState={{ checked: value === null }}
+          hitSlop={6}
+          onPress={() => onChange(null)}
+          style={[
+            styles.chip,
+            styles.none,
+            { borderColor: value === null ? Brand.ink500 : Brand.rule },
+            value !== null && styles.inactive,
+          ]}>
+          <Text style={[styles.label, styles.noneLabel]}>none</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -49,6 +73,12 @@ const styles = StyleSheet.create({
   },
   inactive: {
     opacity: 0.5,
+  },
+  none: {
+    backgroundColor: 'transparent',
+  },
+  noneLabel: {
+    color: Brand.untagged,
   },
   label: {
     fontFamily: BrandFont.mono,

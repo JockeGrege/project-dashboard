@@ -14,11 +14,13 @@ export const Brand = {
   brass: '#c59a55', // antique gold — primary action + focus only
   brassDim: '#7c6537',
   danger: '#f1707b', // --tag-bug-fg, reused for errors as on the web
+  untagged: '#8a93a2', // --tag-untagged-fg
 } as const;
 
 /** Embedded at build time by the expo-font plugin (app.json); pick weights with fontWeight. */
 export const BrandFont = {
   wordmark: 'Cinzel', // 600
+  display: 'BricolageGrotesque', // 600 — headings (project name)
   body: 'IBMPlexSans', // 400, 600
   mono: 'IBMPlexMono', // 400, 500
 } as const;

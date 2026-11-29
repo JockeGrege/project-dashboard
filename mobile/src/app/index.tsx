@@ -87,6 +87,7 @@ export default function BoardScreen() {
               name={item.name}
               accent={item.categoryId ? (accentByCategory.get(item.categoryId) ?? null) : null}
               width={tileWidth}
+              onPress={() => router.push({ pathname: '/project/[id]', params: { id: item.id } })}
             />
           )}
           ListEmptyComponent={

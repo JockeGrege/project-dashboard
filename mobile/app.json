@@ -59,6 +59,12 @@
                 ]
               },
               {
+                "fontFamily": "BricolageGrotesque",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/bricolage-grotesque/600SemiBold/BricolageGrotesque_600SemiBold.ttf", "weight": 600 }
+                ]
+              },
+              {
                 "fontFamily": "IBMPlexSans",
                 "fontDefinitions": [
                   { "path": "./node_modules/@expo-google-fonts/ibm-plex-sans/400Regular/IBMPlexSans_400Regular.ttf", "weight": 400 },

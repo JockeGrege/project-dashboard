@@ -1,0 +1,162 @@
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import type { Issue } from '@core/domain';
+import { relativeTime } from '@core/selectors/relative-time';
+
+import { IssueActionsSheet } from '@/components/issue-actions-sheet';
+import { STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
+import { TagChip } from '@/components/tag-chip';
+import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
+import { useStoreApi } from '@/data/store-provider';
+
+/** The first few words of an issue, so a delete confirm names its target. */
+function previewWords(text: string, count = 7): string {
+  const words = text.trim().split(/\s+/);
+  return words.slice(0, count).join(' ') + (words.length > count ? '…' : '');
+}
+
+/**
+ * One issue on the project screen (web: IssueListRow + ui/IssueRow): stamp,
+ * text, tag + time, and the `⋯` actions. `done` strikes the text through;
+ * `dismissed` mutes it but never strikes it — the two must stay distinct.
+ */
+export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
+  const store = useStoreApi();
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(issue.text);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  async function save() {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    if (trimmed !== issue.text) await store.updateIssueText(issue.id, trimmed);
+    setEditing(false);
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      'Delete this issue?',
+      `“${previewWords(issue.text)}” moves to Deleted issues. Purge in Settings removes it for good.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete', style: 'destructive', onPress: () => void store.deleteIssue(issue.id) },
+      ],
+    );
+  }
+
+  if (editing) {
+    return (
+      <View style={styles.editRow}>
+        <TextInput
+          style={styles.editInput}
+          value={draft}
+          onChangeText={setDraft}
+          multiline
+          autoFocus
+          textAlignVertical="top"
+          accessibilityLabel="Edit issue text"
+          selectionColor={Brand.brass}
+        />
+        <View style={styles.editActions}>
+          <Pressable accessibilityRole="button" onPress={() => setEditing(false)} style={styles.editBtn}>
+            <Text style={styles.cancelLabel}>Cancel</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={save} style={[styles.editBtn, styles.saveBtn]}>
+            <Text style={styles.saveLabel}>Save</Text>
+          </Pressable>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.row}>
+      <StatusStamp status={issue.status} />
+      <View style={styles.body}>
+        <Text
+          style={[
+            styles.text,
+            issue.status === 'done' && styles.done,
+            issue.status === 'dismissed' && styles.dismissed,
+          ]}>
+          {issue.text}
+        </Text>
+        <View style={styles.trailing}>
+          <TagChip tag={issue.tag} />
+          <Text style={styles.time}>{relativeTime(issue.createdAt, now)}</Text>
+        </View>
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Issue actions"
+        hitSlop={8}
+        onPress={() => setMenuOpen(true)}
+        style={({ pressed }) => [styles.menuBtn, pressed && styles.menuBtnPressed]}>
+        <Text style={styles.menuGlyph}>⋯</Text>
+      </Pressable>
+
+      {menuOpen ? (
+        <IssueActionsSheet
+          issue={issue}
+          onClose={() => setMenuOpen(false)}
+          onEditText={() => {
+            setDraft(issue.text);
+            setEditing(true);
+          }}
+          onSetTag={(tag) => void store.setIssueTag(issue.id, tag)}
+          onSetStatus={(status) => void store.setIssueStatus(issue.id, status)}
+          onDelete={confirmDelete}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: BrandSpace[3],
+    paddingVertical: BrandSpace[3],
+    paddingLeft: BrandSpace[2],
+  },
+  body: { flex: 1, gap: BrandSpace[2] },
+  text: { fontFamily: BrandFont.body, fontSize: 15, lineHeight: 22, color: Brand.ink100 },
+  done: { textDecorationLine: 'line-through', color: Brand.ink500 },
+  dismissed: { color: Brand.ink500 },
+  trailing: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[2] },
+  time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  menuBtn: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: BrandRadius.sm,
+    marginTop: -8,
+  },
+  menuBtnPressed: { backgroundColor: Brand.vault700 },
+  menuGlyph: { fontSize: 20, color: Brand.ink500 },
+  editRow: {
+    gap: BrandSpace[2],
+    paddingVertical: BrandSpace[3],
+    paddingLeft: BrandSpace[2] + STAMP_WIDTH + BrandSpace[3],
+  },
+  editInput: {
+    minHeight: 2 * 22 + 2 * BrandSpace[3],
+    padding: BrandSpace[3],
+    fontFamily: BrandFont.body,
+    fontSize: 15,
+    lineHeight: 22,
+    color: Brand.ink100,
+    backgroundColor: Brand.vault700,
+    borderWidth: 1,
+    borderColor: Brand.brass,
+    borderRadius: BrandRadius.sm,
+  },
+  editActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: BrandSpace[2] },
+  editBtn: { minHeight: 44, justifyContent: 'center', paddingHorizontal: BrandSpace[4], borderRadius: BrandRadius.sm },
+  saveBtn: { backgroundColor: Brand.brass },
+  cancelLabel: { fontFamily: BrandFont.body, fontSize: 15, color: Brand.ink300 },
+  saveLabel: { fontFamily: BrandFont.body, fontWeight: '600', fontSize: 15, color: Brand.vault900 },
+});
