@@ -1,0 +1,75 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+import { monogram } from '@core/selectors/monogram';
+
+import { Brand, BrandRadius, BrandSpace } from '@/constants/brand';
+
+interface ProjectTileProps {
+  name: string;
+  /** Category colour, shown as a corner dot. */
+  accent: string | null;
+  width: number;
+}
+
+/**
+ * Native counterpart of the web ProjectCard (src/ui/ProjectCard.tsx) at phone
+ * width: monogram tile + name, category dot in the corner. The web hides the
+ * repo/host line under 400px, so it's omitted here too. Not tappable yet —
+ * the project screen arrives in Phase 2.
+ */
+export function ProjectTile({ name, accent, width }: ProjectTileProps) {
+  return (
+    <View style={[styles.card, { width }]}>
+      {accent ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}
+      <View style={styles.avatar}>
+        <Text style={styles.avatarText}>{monogram(name)}</Text>
+      </View>
+      <Text style={styles.name} numberOfLines={2}>
+        {name}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    alignItems: 'center',
+    gap: BrandSpace[3],
+    paddingVertical: BrandSpace[4],
+    paddingHorizontal: BrandSpace[3],
+    backgroundColor: Brand.vault700,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.md,
+  },
+  dot: {
+    position: 'absolute',
+    top: BrandSpace[2],
+    right: BrandSpace[2],
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Brand.vault600,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.sm,
+  },
+  avatarText: {
+    fontFamily: 'monospace',
+    fontWeight: '500',
+    fontSize: 22,
+    letterSpacing: 22 * 0.04,
+    color: Brand.ink100,
+  },
+  name: {
+    fontSize: 13,
+    color: Brand.ink300,
+    textAlign: 'center',
+  },
+});

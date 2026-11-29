@@ -5,6 +5,7 @@
 export const Brand = {
   vault900: '#151617', // charcoal — app background
   vault800: '#1c1d1e', // panel background
+  vault700: '#242526', // graphite — card background
   vault600: '#2e2f30', // raised / disabled
   rule: '#36373a', // hairlines, borders
   ink100: '#f2eee6', // warm ivory — primary text
@@ -16,4 +17,4 @@ export const Brand = {
 } as const;
 
 export const BrandSpace = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48 } as const;
-export const BrandRadius = { sm: 4, lg: 12 } as const;
+export const BrandRadius = { sm: 4, md: 8, lg: 12 } as const;
