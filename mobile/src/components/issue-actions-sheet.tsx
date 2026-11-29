@@ -39,6 +39,22 @@ export function IssueActionsSheet({
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close actions" />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + BrandSpace[3] }]}>
+        {/* Resolutions first: closing an issue is the most common action. */}
+        {issue.status !== 'done' ? (
+          <Item
+            label={issue.status === 'open' ? 'Mark done' : 'Mark done instead'}
+            onPress={act(() => onSetStatus('done'))}
+          />
+        ) : null}
+        {issue.status !== 'dismissed' ? (
+          <Item
+            label={issue.status === 'open' ? 'Dismiss' : 'Dismiss instead'}
+            onPress={act(() => onSetStatus('dismissed'))}
+          />
+        ) : null}
+        {issue.status !== 'open' ? <Item label="Reopen" onPress={act(() => onSetStatus('open'))} /> : null}
+
+        <Separator />
         <Item label="Edit text" onPress={act(onEditText)} />
 
         <Separator />
@@ -53,21 +69,6 @@ export function IssueActionsSheet({
             }}
           />
         </View>
-
-        <Separator />
-        {issue.status !== 'open' ? <Item label="Reopen" onPress={act(() => onSetStatus('open'))} /> : null}
-        {issue.status !== 'done' ? (
-          <Item
-            label={issue.status === 'open' ? 'Mark done' : 'Mark done instead'}
-            onPress={act(() => onSetStatus('done'))}
-          />
-        ) : null}
-        {issue.status !== 'dismissed' ? (
-          <Item
-            label={issue.status === 'open' ? 'Dismiss' : 'Dismiss instead'}
-            onPress={act(() => onSetStatus('dismissed'))}
-          />
-        ) : null}
 
         <Separator />
         <Item label="Delete" danger onPress={act(onDelete)} />

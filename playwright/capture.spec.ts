@@ -284,3 +284,16 @@ test("a picked tag stays inside the composer card", async ({ page }) => {
   expect(chipBox.x).toBeGreaterThanOrEqual(triggerBox.x);
   expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(triggerBox.x + triggerBox.width);
 });
+
+test("the issue menu leads with Mark done, above Edit text", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Issue actions" }).first().click();
+  const items = await page.getByRole("menuitem").allTextContents();
+  expect(items[0]).toBe("Mark done");
+  expect(items.indexOf("Mark done")).toBeLessThan(items.indexOf("Edit text"));
+});

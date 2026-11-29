@@ -10,7 +10,7 @@ interface RowMenuProps {
   onDelete: () => void;
 }
 
-/** Per-issue actions: edit, retag, and the three resolutions. */
+/** Per-issue actions: the resolutions, edit, retag, delete. */
 export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
   const store = useStoreApi();
 
@@ -23,6 +23,22 @@ export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
     <Popover triggerLabel="Issue actions" trigger={<span aria-hidden="true">⋯</span>}>
       {(close) => (
         <>
+          {/* Resolutions first: closing an issue is the most common action. */}
+          {issue.status !== "done" ? (
+            <MenuItem onClick={() => setStatus("done", close)}>
+              {issue.status === "open" ? "Mark done" : "Mark done instead"}
+            </MenuItem>
+          ) : null}
+          {issue.status !== "dismissed" ? (
+            <MenuItem onClick={() => setStatus("dismissed", close)}>
+              {issue.status === "open" ? "Dismiss" : "Dismiss instead"}
+            </MenuItem>
+          ) : null}
+          {issue.status !== "open" ? (
+            <MenuItem onClick={() => setStatus("open", close)}>Reopen</MenuItem>
+          ) : null}
+
+          <MenuSeparator />
           <MenuItem
             onClick={() => {
               onEditText();
@@ -45,21 +61,6 @@ export function RowMenu({ issue, onEditText, onDelete }: RowMenuProps) {
               size="sm"
             />
           </div>
-
-          <MenuSeparator />
-          {issue.status !== "open" ? (
-            <MenuItem onClick={() => setStatus("open", close)}>Reopen</MenuItem>
-          ) : null}
-          {issue.status !== "done" ? (
-            <MenuItem onClick={() => setStatus("done", close)}>
-              {issue.status === "open" ? "Mark done" : "Mark done instead"}
-            </MenuItem>
-          ) : null}
-          {issue.status !== "dismissed" ? (
-            <MenuItem onClick={() => setStatus("dismissed", close)}>
-              {issue.status === "open" ? "Dismiss" : "Dismiss instead"}
-            </MenuItem>
-          ) : null}
 
           <MenuSeparator />
           <MenuItem
