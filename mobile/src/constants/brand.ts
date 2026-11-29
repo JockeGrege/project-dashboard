@@ -16,5 +16,20 @@ export const Brand = {
   danger: '#f1707b', // --tag-bug-fg, reused for errors as on the web
 } as const;
 
+/** Embedded at build time by the expo-font plugin (app.json); pick weights with fontWeight. */
+export const BrandFont = {
+  wordmark: 'Cinzel', // 600
+  body: 'IBMPlexSans', // 400, 600
+  mono: 'IBMPlexMono', // 400, 500
+} as const;
+
+/** --tag-*-fg / --tag-*-bg — the colours TAG_META's CSS variables resolve to on the web. */
+export const BrandTag = {
+  bug: { fg: '#f1707b', bg: '#37181d' },
+  enhancement: { fg: '#4fd1b5', bg: '#10322c' },
+  documentation: { fg: '#6ca9f5', bg: '#16283f' },
+  question: { fg: '#c99bf0', bg: '#291e3c' },
+} as const;
+
 export const BrandSpace = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 24, 6: 32, 7: 48 } as const;
 export const BrandRadius = { sm: 4, md: 8, lg: 12 } as const;

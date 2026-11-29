@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { monogram } from '@core/selectors/monogram';
 
-import { Brand, BrandRadius, BrandSpace } from '@/constants/brand';
+import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 
 interface ProjectTileProps {
   name: string;
@@ -61,13 +61,14 @@ const styles = StyleSheet.create({
     borderRadius: BrandRadius.sm,
   },
   avatarText: {
-    fontFamily: 'monospace',
+    fontFamily: BrandFont.mono,
     fontWeight: '500',
     fontSize: 22,
     letterSpacing: 22 * 0.04,
     color: Brand.ink100,
   },
   name: {
+    fontFamily: BrandFont.body,
     fontSize: 13,
     color: Brand.ink300,
     textAlign: 'center',

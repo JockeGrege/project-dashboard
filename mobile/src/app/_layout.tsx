@@ -1,22 +1,34 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
-import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
 import { AuthGate } from '@/components/auth-gate';
+import { Brand } from '@/constants/brand';
 import { StoreProvider } from '@/data/store-provider';
 
-SplashScreen.preventAutoHideAsync();
+// Dark-only, like the web app's tokens. Navigator surfaces take the brand
+// colours so no white frame flashes between screens.
+const theme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    background: Brand.vault900,
+    card: Brand.vault800,
+    text: Brand.ink100,
+    border: Brand.rule,
+    primary: Brand.brass,
+  },
+};
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
+    <ThemeProvider value={theme}>
+      <StatusBar style="light" />
       <AuthGate>
         <StoreProvider>
-          <AppTabs />
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          </Stack>
         </StoreProvider>
       </AuthGate>
     </ThemeProvider>

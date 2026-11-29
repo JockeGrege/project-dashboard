@@ -1,20 +1,22 @@
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { sortProjects } from '@core/selectors/sort-projects';
 
+import { AnvilMark } from '@/components/anvil-mark';
 import { useSignedInUser } from '@/components/auth-gate';
 import { ProjectTile } from '@/components/project-tile';
-import { Brand, BrandSpace } from '@/constants/brand';
-import { BottomTabInset } from '@/constants/theme';
+import { Brand, BrandFont, BrandSpace } from '@/constants/brand';
 import { useStore } from '@/data/store-provider';
 import { getAppVersion } from '@/firebase/config';
 
@@ -23,13 +25,16 @@ import { getAppVersion } from '@/firebase/config';
 const MIN_TILE = 104;
 const GAP = BrandSpace[3];
 const GUTTER = BrandSpace[4];
+// Web: the floating Add sits at bottom: calc(var(--sp-6) + 8px + safe-area).
+const FAB_LIFT = BrandSpace[6] + 8;
 
 const SORT_LABEL = { activity: 'by activity', name: 'by name', added: 'newest first' } as const;
 
-export default function DashboardScreen() {
+export default function BoardScreen() {
   const { projects, issues, categories, settings, status, error } = useStore();
   const user = useSignedInUser();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   // Only the "activity" sort is time-adjacent, and it ignores `now` today; a
   // per-mount value keeps render pure.
   const [now] = useState(() => Date.now());
@@ -49,12 +54,11 @@ export default function DashboardScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.wordmark}>Hypomone</Text>
-        <Text style={styles.eyebrow}>
-          {ordered.length} {ordered.length === 1 ? 'project' : 'projects'} ·{' '}
-          {SORT_LABEL[settings.sortOrder]}
-        </Text>
+      <View style={styles.bar}>
+        <View style={styles.wordmark}>
+          <AnvilMark size={30} color={Brand.brass} />
+          <Text style={styles.name}>Hypomone</Text>
+        </View>
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -71,7 +75,13 @@ export default function DashboardScreen() {
           keyExtractor={(p) => p.id}
           numColumns={columns}
           columnWrapperStyle={columns > 1 ? styles.row : undefined}
-          contentContainerStyle={styles.grid}
+          contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + FAB_LIFT + 72 }]}
+          ListHeaderComponent={
+            <Text style={styles.eyebrow}>
+              {ordered.length} {ordered.length === 1 ? 'project' : 'projects'} ·{' '}
+              {SORT_LABEL[settings.sortOrder]}
+            </Text>
+          }
           renderItem={({ item }) => (
             <ProjectTile
               name={item.name}
@@ -94,73 +104,81 @@ export default function DashboardScreen() {
           }
         />
       )}
+
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Add an issue"
+        onPress={() => router.push('/add')}
+        style={({ pressed }) => [
+          styles.fab,
+          { bottom: insets.bottom + FAB_LIFT },
+          pressed && styles.fabPressed,
+        ]}>
+        <Text style={styles.fabLabel}>+ Add</Text>
+      </Pressable>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Brand.vault900,
-  },
-  header: {
-    gap: BrandSpace[1],
+  screen: { flex: 1, backgroundColor: Brand.vault900 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: GUTTER,
-    paddingTop: BrandSpace[3],
-    paddingBottom: BrandSpace[4],
+    paddingVertical: BrandSpace[3],
+    borderBottomWidth: 1,
+    borderBottomColor: Brand.rule,
   },
-  wordmark: {
-    fontFamily: 'serif',
+  wordmark: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
+  name: {
+    fontFamily: BrandFont.wordmark,
     fontWeight: '600',
-    fontSize: 18,
+    fontSize: 15,
     textTransform: 'uppercase',
-    letterSpacing: 18 * 0.18,
+    letterSpacing: 15 * 0.12,
     color: Brand.ink100,
   },
   eyebrow: {
-    fontFamily: 'monospace',
-    fontSize: 12,
+    marginTop: BrandSpace[4],
+    marginBottom: BrandSpace[1],
+    fontFamily: BrandFont.mono,
+    fontSize: 11,
     textTransform: 'uppercase',
-    letterSpacing: 12 * 0.06,
+    letterSpacing: 11 * 0.14,
     color: Brand.ink500,
   },
   error: {
     marginHorizontal: GUTTER,
-    marginBottom: BrandSpace[3],
+    marginTop: BrandSpace[3],
+    fontFamily: BrandFont.body,
     color: Brand.danger,
     fontSize: 13,
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: BrandSpace[3],
-  },
-  muted: {
-    color: Brand.ink500,
-    fontSize: 14,
-  },
-  grid: {
-    paddingHorizontal: GUTTER,
-    paddingBottom: BottomTabInset + BrandSpace[5],
-    gap: GAP,
-  },
-  row: {
-    gap: GAP,
-  },
-  empty: {
-    textAlign: 'center',
-    marginTop: BrandSpace[6],
-  },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: BrandSpace[3] },
+  muted: { fontFamily: BrandFont.body, color: Brand.ink500, fontSize: 14 },
+  grid: { paddingHorizontal: GUTTER, gap: GAP },
+  row: { gap: GAP },
+  empty: { textAlign: 'center', marginTop: BrandSpace[6] },
   footer: {
     marginTop: BrandSpace[5],
     textAlign: 'center',
-    fontFamily: 'monospace',
+    fontFamily: BrandFont.mono,
     fontSize: 12,
     color: Brand.ink500,
   },
-  signOut: {
-    color: Brand.ink300,
-    textDecorationLine: 'underline',
+  signOut: { color: Brand.ink300, textDecorationLine: 'underline' },
+  fab: {
+    position: 'absolute',
+    right: GUTTER,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    backgroundColor: Brand.brass,
+    borderRadius: 999,
+    elevation: 8,
+    shadowColor: '#000',
   },
+  fabPressed: { backgroundColor: Brand.brassDim },
+  fabLabel: { fontFamily: BrandFont.body, fontWeight: '600', fontSize: 15, color: Brand.vault900 },
 });

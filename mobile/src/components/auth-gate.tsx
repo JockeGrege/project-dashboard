@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Brand, BrandRadius, BrandSpace } from '@/constants/brand';
+import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { onAuthChange, signInWithGoogle, signOut, type AuthState } from '@/firebase/auth';
 import { getAppVersion } from '@/firebase/config';
 
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   connecting: {
     color: Brand.ink500,
-    fontFamily: 'monospace',
+    fontFamily: BrandFont.mono,
     fontSize: 13,
   },
   card: {
@@ -132,8 +132,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 'auto',
   },
   title: {
-    // Cinzel isn't bundled yet (Phase 2); the system serif is the stand-in.
-    fontFamily: 'serif',
+    fontFamily: BrandFont.wordmark,
     fontWeight: '600',
     fontSize: 28,
     textTransform: 'uppercase',
@@ -149,6 +148,7 @@ const styles = StyleSheet.create({
     color: Brand.brass,
   },
   sub: {
+    fontFamily: BrandFont.body,
     marginTop: BrandSpace[2],
     color: Brand.ink300,
     fontSize: 15,
@@ -168,6 +168,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.vault600,
   },
   signInLabel: {
+    fontFamily: BrandFont.body,
     fontSize: 15,
     fontWeight: '600',
     color: Brand.vault900,
@@ -176,6 +177,7 @@ const styles = StyleSheet.create({
     color: Brand.ink500,
   },
   error: {
+    fontFamily: BrandFont.body,
     color: Brand.danger,
     fontSize: 14,
     textAlign: 'center',
@@ -183,7 +185,7 @@ const styles = StyleSheet.create({
   version: {
     position: 'absolute',
     color: Brand.ink500,
-    fontFamily: 'monospace',
+    fontFamily: BrandFont.mono,
     fontSize: 12,
   },
   banner: {
@@ -195,12 +197,13 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.brassDim,
   },
   bannerText: {
+    fontFamily: BrandFont.body,
     color: Brand.ink300,
     fontSize: 13,
   },
   bannerUid: {
     color: Brand.ink100,
-    fontFamily: 'monospace',
+    fontFamily: BrandFont.mono,
     fontSize: 13,
   },
 });
