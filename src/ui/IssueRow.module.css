@@ -72,9 +72,16 @@
 
 .trailing {
   display: inline-flex;
-  align-items: center;
-  gap: var(--sp-3);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   flex: none;
+}
+
+.metaLine {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
 }
 
 /* Wraps the row + its thumbnail strip into one column on the project screen. */
@@ -85,6 +92,7 @@
 
 /* Stacked under the thumbnails: line the tag + time up with the text column. */
 .group > .trailing {
+  align-items: flex-start;
   padding-left: calc(var(--sp-2) + var(--gutter-stamp) + var(--sp-3));
   padding-bottom: var(--sp-3);
 }
@@ -179,6 +187,9 @@
     width: 100%;
     /* same text-column indent as the thumbnail strip */
     padding-left: calc(var(--sp-2) + var(--gutter-stamp) + var(--sp-3));
+    /* Already on its own line under the text: keep the meta on one line. */
+    flex-direction: row;
+    align-items: center;
     gap: var(--sp-2);
     flex-wrap: wrap;
   }
