@@ -11,9 +11,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { Project } from '@core/domain';
+import { groupByCategory } from '@core/selectors/group-by-category';
 import { sortProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
+import { CategoryBay } from '@/components/category-bay';
 import { useSignedInUser } from '@/components/auth-gate';
 import { ProjectTile } from '@/components/project-tile';
 import { Brand, BrandFont, BrandSpace } from '@/constants/brand';
@@ -48,9 +51,35 @@ export default function BoardScreen() {
     [categories],
   );
 
+  const groups = useMemo(() => groupByCategory(ordered, categories), [ordered, categories]);
+
   const columns = Math.max(2, Math.floor((width - 2 * GUTTER + GAP) / (MIN_TILE + GAP)));
   const tileWidth = (width - 2 * GUTTER - GAP * (columns - 1)) / columns;
   const loading = status === 'loading' && ordered.length === 0;
+  const flat = settings.viewMode === 'flat';
+  const bottomPad = insets.bottom + FAB_LIFT + 72;
+
+  const open = (project: Project) =>
+    router.push({ pathname: '/project/[id]', params: { id: project.id } });
+
+  const eyebrow = (
+    <Text style={styles.eyebrow}>
+      {ordered.length} {ordered.length === 1 ? 'project' : 'projects'} · {SORT_LABEL[settings.sortOrder]}
+    </Text>
+  );
+  const footer = (
+    <Text style={styles.footer}>
+      {user.email ?? user.uid} · v{getAppVersion()} ·{' '}
+      <Text style={styles.signOut} onPress={() => void user.signOut()}>
+        sign out
+      </Text>
+    </Text>
+  );
+  const empty = (
+    <Text style={[styles.muted, styles.empty]}>
+      No projects yet. Add one on the web app and it appears here.
+    </Text>
+  );
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -67,6 +96,13 @@ export default function BoardScreen() {
             style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
             <Text style={styles.icon}>⌕</Text>
           </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            onPress={() => router.push('/settings')}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
+            <Text style={styles.icon}>⚙</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -77,41 +113,36 @@ export default function BoardScreen() {
           <ActivityIndicator color={Brand.ink500} />
           <Text style={styles.muted}>Loading your board…</Text>
         </View>
-      ) : (
+      ) : flat ? (
         <FlatList
-          key={columns}
+          key={`flat-${columns}`}
           data={ordered}
           keyExtractor={(p) => p.id}
           numColumns={columns}
           columnWrapperStyle={columns > 1 ? styles.row : undefined}
-          contentContainerStyle={[styles.grid, { paddingBottom: insets.bottom + FAB_LIFT + 72 }]}
-          ListHeaderComponent={
-            <Text style={styles.eyebrow}>
-              {ordered.length} {ordered.length === 1 ? 'project' : 'projects'} ·{' '}
-              {SORT_LABEL[settings.sortOrder]}
-            </Text>
-          }
+          contentContainerStyle={[styles.grid, { paddingBottom: bottomPad }]}
+          ListHeaderComponent={eyebrow}
           renderItem={({ item }) => (
             <ProjectTile
               name={item.name}
               accent={item.categoryId ? (accentByCategory.get(item.categoryId) ?? null) : null}
               width={tileWidth}
-              onPress={() => router.push({ pathname: '/project/[id]', params: { id: item.id } })}
+              onPress={() => open(item)}
             />
           )}
-          ListEmptyComponent={
-            <Text style={[styles.muted, styles.empty]}>
-              No projects yet. Add one on the web app and it appears here.
-            </Text>
-          }
-          ListFooterComponent={
-            <Text style={styles.footer}>
-              {user.email ?? user.uid} · v{getAppVersion()} ·{' '}
-              <Text style={styles.signOut} onPress={() => void user.signOut()}>
-                sign out
-              </Text>
-            </Text>
-          }
+          ListEmptyComponent={empty}
+          ListFooterComponent={footer}
+        />
+      ) : (
+        <FlatList
+          key="category"
+          data={groups}
+          keyExtractor={(g) => g.key}
+          contentContainerStyle={[styles.bays, { paddingBottom: bottomPad }]}
+          ListHeaderComponent={eyebrow}
+          renderItem={({ item }) => <CategoryBay group={item} width={width - 2 * GUTTER} onOpen={open} />}
+          ListEmptyComponent={empty}
+          ListFooterComponent={footer}
         />
       )}
 
@@ -173,6 +204,8 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: BrandSpace[3] },
   muted: { fontFamily: BrandFont.body, color: Brand.ink500, fontSize: 14 },
   grid: { paddingHorizontal: GUTTER, gap: GAP },
+  // Bays sit further apart than tiles so each bay's tab clears the bay above.
+  bays: { paddingHorizontal: GUTTER, gap: BrandSpace[5] + 4 },
   row: { gap: GAP },
   empty: { textAlign: 'center', marginTop: BrandSpace[6] },
   footer: {
