@@ -47,3 +47,8 @@ example
 # secrets, but kept out of the public repo like VITE_ALLOWED_UID. Re-download
 # any time from Firebase console → Project settings → Your apps.
 google-services.json
+
+# Release signing key credentials (path + passwords) — a real secret, never
+# committed. See release-signing.properties.example for the format, and
+# docs/BITWARDEN_VAULT.md for how this is created and backed up.
+release-signing.properties

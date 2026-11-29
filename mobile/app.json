@@ -46,6 +46,7 @@
         }
       ],
       "./plugins/with-gradle-jvm-memory",
+      "./plugins/with-release-signing",
       [
         "expo-sharing",
         {

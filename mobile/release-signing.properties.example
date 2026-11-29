@@ -1,0 +1,12 @@
+# Copy to release-signing.properties (same folder) and fill in the real
+# values — that file is git-ignored and must never be committed.
+#
+# Created once, in your own terminal, per docs/BITWARDEN_VAULT.md. If this
+# file (release-signing.properties) doesn't exist, release builds silently
+# fall back to the public debug key — nothing breaks, you just don't get a
+# stable signing identity across releases until this exists.
+
+storeFile=/Users/you/Keys/hypomone/hypomone-release.jks
+storePassword=the-bitwarden-generated-password
+keyAlias=hypomone-release
+keyPassword=the-bitwarden-generated-password
