@@ -30,13 +30,8 @@ import {
   type Tag,
 } from "@/domain";
 import type { Store, StoreSnapshot, StoreStatus } from "./store";
-import {
-  settingsToDoc,
-  toCategory,
-  toIssue,
-  toProject,
-  toSettings,
-} from "./firestore-mappers";
+import { settingsToDoc } from "./firestore-mappers";
+import { toCategory, toIssue, toProject, toSettings } from "./firestore-doc-mappers";
 import { normaliseText, sanitizeLinks } from "./project-links";
 import { sanitizeImageUrls } from "./attachments";
 
