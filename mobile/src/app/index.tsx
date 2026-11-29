@@ -59,6 +59,15 @@ export default function BoardScreen() {
           <AnvilMark size={30} color={Brand.brass} />
           <Text style={styles.name}>Hypomone</Text>
         </View>
+        <View style={styles.actions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Search"
+            onPress={() => router.push('/search')}
+            style={({ pressed }) => [styles.iconBtn, pressed && styles.iconBtnPressed]}>
+            <Text style={styles.icon}>⌕</Text>
+          </Pressable>
+        </View>
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -133,6 +142,10 @@ const styles = StyleSheet.create({
     borderBottomColor: Brand.rule,
   },
   wordmark: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[2] },
+  iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  iconBtnPressed: { backgroundColor: Brand.vault700 },
+  icon: { fontSize: 23, lineHeight: 28, color: Brand.ink300 },
   name: {
     fontFamily: BrandFont.wordmark,
     fontWeight: '600',
