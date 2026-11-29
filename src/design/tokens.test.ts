@@ -32,6 +32,13 @@ const BEFORE: Record<string, string> = {
   "tag-question-fg": "#c99bf0",
   "tag-question-bg": "#291e3c",
   "tag-untagged-fg": "#8a93a2",
+  // Added in Phase 3 step 6 (owner-approved on the phone).
+  "tag-feature-fg": "#b5d96b",
+  "tag-feature-bg": "#26301a",
+  "tag-design-fg": "#f28cc0",
+  "tag-design-bg": "#3a1b2d",
+  ongoing: "#f0904a",
+  "ongoing-tint": "rgba(240, 144, 74, 0.10)",
   "text-display-xl": "34px",
   "text-display-l": "24px",
   "text-heading-m": "16px",

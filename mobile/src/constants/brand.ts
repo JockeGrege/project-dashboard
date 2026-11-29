@@ -18,6 +18,8 @@ export const Brand = {
   brassDim: colour['brass-dim'],
   danger: colour['tag-bug-fg'], // reused for errors, as on the web
   untagged: colour['tag-untagged-fg'],
+  ongoing: colour.ongoing, // ongoing status: gutter mark + row edge
+  ongoingTint: colour['ongoing-tint'], // ongoing row wash (10%)
 } as const;
 
 /** Embedded at build time by the expo-font plugin (app.json); pick weights with fontWeight. */

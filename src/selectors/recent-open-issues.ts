@@ -1,9 +1,9 @@
-import type { FeedRow, Issue, Project } from "@/domain";
+import { isUnresolved, type FeedRow, type Issue, type Project } from "@/domain";
 
 export interface RecentOptions {
   /** Rendering cap. Spec: the 100 most recent. */
   limit?: number;
-  /** Show done + dismissed too (the feed's "show resolved" toggle). */
+  /** Show done + dismissed too (the feed's "show resolved" toggle). Ongoing always shows. */
   includeResolved?: boolean;
 }
 
@@ -29,7 +29,7 @@ export function recentOpenIssues(
 
   const rows: FeedRow[] = [];
   for (const issue of issues) {
-    if (!includeResolved && issue.status !== "open") continue;
+    if (!includeResolved && !isUnresolved(issue.status)) continue;
     const project = byId.get(issue.projectId);
     if (!project) continue;
     rows.push({ issue, project });

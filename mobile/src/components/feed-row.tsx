@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FeedRow as FeedRowData } from '@core/domain';
 import { issueTimeLabel } from '@core/selectors/issue-time-label';
 
-import { StatusStamp } from '@/components/status-stamp';
+import { ongoingRow, StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 
@@ -20,7 +20,11 @@ export function FeedRow({ row, now, onPress }: { row: FeedRowData; now: number; 
       accessibilityRole="button"
       accessibilityHint={`Opens ${project.name}`}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      style={({ pressed }) => [
+        styles.row,
+        issue.status === 'ongoing' && ongoingRow(BrandSpace[2]),
+        pressed && styles.pressed,
+      ]}>
       <StatusStamp status={issue.status} />
       <View style={styles.body}>
         <Text

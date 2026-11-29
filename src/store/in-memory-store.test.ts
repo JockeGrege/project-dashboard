@@ -102,6 +102,32 @@ describe("InMemoryStore — resolvedAt bookkeeping", () => {
     expect(issue.status).toBe("dismissed");
     expect(issue.resolvedAt).toBe(firstResolve);
   });
+
+  it("keeps an ongoing issue unresolved (resolvedAt stays null)", async () => {
+    const projectId = await seedProject();
+    const id = await store.createIssue({ projectId, text: "x", tag: null });
+    await store.setIssueStatus(id, "ongoing");
+    const issue = store.getSnapshot().issues.find((i) => i.id === id)!;
+    expect(issue.status).toBe("ongoing");
+    expect(issue.resolvedAt).toBeNull();
+  });
+
+  it("stamps resolvedAt when an ongoing issue is marked done", async () => {
+    const projectId = await seedProject();
+    const id = await store.createIssue({ projectId, text: "x", tag: null });
+    await store.setIssueStatus(id, "ongoing");
+    const at = tick();
+    await store.setIssueStatus(id, "done");
+    expect(store.getSnapshot().issues.find((i) => i.id === id)!.resolvedAt).toBe(at);
+  });
+
+  it("clears resolvedAt when a done issue goes back to ongoing", async () => {
+    const projectId = await seedProject();
+    const id = await store.createIssue({ projectId, text: "x", tag: null });
+    await store.setIssueStatus(id, "done");
+    await store.setIssueStatus(id, "ongoing");
+    expect(store.getSnapshot().issues.find((i) => i.id === id)!.resolvedAt).toBeNull();
+  });
 });
 
 describe("InMemoryStore — purge", () => {

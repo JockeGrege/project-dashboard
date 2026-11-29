@@ -55,6 +55,9 @@ export function IssueRow({
     </>
   );
 
+  // Ongoing tints the whole issue (row, image strip and meta) orange.
+  const ongoing = status === "ongoing";
+
   const trailing = (
     <span className={styles.trailing}>
       <TagChip tag={tag} size="sm" />
@@ -72,7 +75,7 @@ export function IssueRow({
 
   if (to) {
     return (
-      <Link to={to} className={styles.row} data-interactive>
+      <Link to={to} className={styles.row} data-interactive data-ongoing={ongoing || undefined}>
         {main}
         {trailing}
       </Link>
@@ -100,7 +103,7 @@ export function IssueRow({
     // Project screen with attachments: text, then the thumbnail strip, then the
     // tag + time — one left-aligned column under the text.
     return (
-      <div className={styles.group}>
+      <div className={styles.group} data-ongoing={ongoing || undefined}>
         <div className={styles.row}>
           {main}
           {actions ? <span className={styles.actions}>{actions}</span> : null}
@@ -112,7 +115,7 @@ export function IssueRow({
   }
 
   return (
-    <div className={styles.row}>
+    <div className={styles.row} data-ongoing={ongoing || undefined}>
       {main}
       {trailing}
       {actions ? <span className={styles.actions}>{actions}</span> : null}

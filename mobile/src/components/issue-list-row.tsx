@@ -7,7 +7,7 @@ import { issueTimeLabel } from '@core/selectors/issue-time-label';
 import { IssueActionsSheet } from '@/components/issue-actions-sheet';
 import { Lightbox } from '@/components/lightbox';
 import { RemoteImage } from '@/components/remote-image';
-import { STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
+import { ongoingRow, STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStoreApi } from '@/data/store-provider';
@@ -75,7 +75,7 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
   }
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, issue.status === 'ongoing' && ongoingRow(BrandSpace[2])]}>
       <StatusStamp status={issue.status} />
       <View style={styles.body}>
         <Text

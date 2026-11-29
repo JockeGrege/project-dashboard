@@ -42,6 +42,13 @@ export const colour = {
   "tag-documentation-bg": "#16283f",
   "tag-question-fg": "#c99bf0",
   "tag-question-bg": "#291e3c",
+  "tag-feature-fg": "#b5d96b",
+  "tag-feature-bg": "#26301a",
+  "tag-design-fg": "#f28cc0",
+  "tag-design-bg": "#3a1b2d",
+  // Ongoing status: the gutter mark / row edge, and the row's 10% tint.
+  ongoing: "#f0904a",
+  "ongoing-tint": "rgba(240, 144, 74, 0.10)",
   "tag-untagged-fg": "#8a93a2",
 } as const;
 

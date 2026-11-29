@@ -1,4 +1,4 @@
-import type { Issue, Project, ProjectSort } from "@/domain";
+import { isUnresolved, type Issue, type Project, type ProjectSort } from "@/domain";
 
 /**
  * Order the project grid. Pure — `issues` is the live (tombstone-free) list and
@@ -42,7 +42,7 @@ function lastOpenActivityByProject(
 ): Map<string, number> {
   const out = new Map<string, number>();
   for (const issue of issues) {
-    if (issue.status !== "open") continue;
+    if (!isUnresolved(issue.status)) continue;
     const stamp = Math.max(issue.createdAt, issue.updatedAt);
     const current = out.get(issue.projectId);
     if (current === undefined || stamp > current) {

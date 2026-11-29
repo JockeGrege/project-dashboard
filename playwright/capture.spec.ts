@@ -321,3 +321,37 @@ for (const width of [1280, 390]) {
     if (await hint.isVisible()) expect(next.x + next.width).toBeLessThanOrEqual(add.x);
   });
 }
+
+test("mark an issue ongoing: orange row, ◐ mark, still in the feed, back to open", async ({ page }) => {
+  await page.goto("/#/");
+  await page.locator("body").press("ControlOrMeta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: "CO core project" }).click();
+  await expect(page.getByRole("heading", { name: "core" })).toBeVisible();
+
+  const row = page.locator("[data-ongoing]");
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Issue actions" }).first().click();
+  const items = await page.getByRole("menuitem").allTextContents();
+  expect(items.slice(0, 3)).toEqual(["Mark done", "Mark ongoing", "Dismiss"]);
+  await page.getByRole("menuitem", { name: "Mark ongoing" }).click();
+
+  await expect(row).toHaveCount(1);
+  await expect(row.getByRole("img", { name: "Ongoing" })).toBeVisible();
+
+  // The status filter has an "ongoing" chip that shows just this issue.
+  await page.getByRole("button", { name: "ongoing", exact: true }).click();
+  await expect(page.locator("[data-ongoing]")).toHaveCount(1);
+  await page.getByRole("button", { name: "all", exact: true }).last().click();
+
+  // Ongoing counts as unresolved: it stays in the dashboard's open-issues feed.
+  await page.getByRole("link", { name: /back/i }).click();
+  await expect(page.locator("a[data-ongoing]")).toHaveCount(1);
+
+  // And it can go back to open.
+  await page.locator("a[data-ongoing]").click();
+  await page.locator("[data-ongoing]").getByRole("button", { name: "Issue actions" }).click();
+  await page.getByRole("menuitem", { name: "Back to open" }).click();
+  await expect(page.locator("[data-ongoing]")).toHaveCount(0);
+});

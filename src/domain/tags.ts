@@ -30,6 +30,20 @@ export const TAG_META: Record<Tag, TagMeta> = {
     fgVar: "var(--tag-enhancement-fg)",
     bgVar: "var(--tag-enhancement-bg)",
   },
+  feature: {
+    tag: "feature",
+    label: "feature",
+    meaning: "A new capability, rather than an improvement to an existing one",
+    fgVar: "var(--tag-feature-fg)",
+    bgVar: "var(--tag-feature-bg)",
+  },
+  design: {
+    tag: "design",
+    label: "design",
+    meaning: "Look, layout or interaction design",
+    fgVar: "var(--tag-design-fg)",
+    bgVar: "var(--tag-design-bg)",
+  },
   documentation: {
     tag: "documentation",
     label: "documentation",

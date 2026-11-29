@@ -32,7 +32,7 @@ const issue = (
   attachments: [],
   createdAt,
   updatedAt,
-  resolvedAt: status === "open" ? null : updatedAt,
+  resolvedAt: status === "open" || status === "ongoing" ? null : updatedAt,
   deletedAt: null,
 });
 
@@ -67,6 +67,18 @@ describe("recentOpenIssues", () => {
       issue("dismissed", "a", "dismissed", 300),
     ];
     expect(recentOpenIssues(issues, projects).map((r) => r.issue.id)).toEqual([
+      "open",
+    ]);
+  });
+
+  it("keeps ongoing issues in the feed (they are unresolved)", () => {
+    const issues = [
+      issue("open", "a", "open", 100),
+      issue("ongoing", "a", "ongoing", 200),
+      issue("done", "a", "done", 300),
+    ];
+    expect(recentOpenIssues(issues, projects).map((r) => r.issue.id)).toEqual([
+      "ongoing",
       "open",
     ]);
   });

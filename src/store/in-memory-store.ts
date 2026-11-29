@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   MAX_NOTES_LENGTH,
   isCategoryColour,
+  isUnresolved,
   type Category,
   type CategoryPatch,
   type Issue,
@@ -198,9 +199,9 @@ export class InMemoryStore implements Store {
   setIssueStatus = async (id: string, status: IssueStatus): Promise<void> => {
     const issue = this.issueOrThrow(id);
     const ts = this.clock();
-    if (status === "open") {
+    if (isUnresolved(status)) {
       issue.resolvedAt = null;
-    } else if (issue.status === "open") {
+    } else if (isUnresolved(issue.status)) {
       issue.resolvedAt = ts;
     }
     issue.status = status;

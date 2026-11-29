@@ -11,6 +11,19 @@
   background: var(--vault-800);
 }
 
+/* Ongoing: a light orange wash and a thin orange edge over the whole issue
+   (the row, or the row + image strip group). */
+.row[data-ongoing],
+.group[data-ongoing] {
+  background: var(--ongoing-tint);
+  box-shadow: inset 2px 0 0 var(--ongoing);
+  border-radius: var(--radius-sm);
+}
+
+.row[data-interactive][data-ongoing]:hover {
+  background: linear-gradient(var(--ongoing-tint), var(--ongoing-tint)), var(--vault-800);
+}
+
 .text {
   flex: 1;
   min-width: 0;

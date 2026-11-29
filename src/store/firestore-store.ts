@@ -3,6 +3,7 @@ import {
   DEFAULT_SETTINGS,
   MAX_NOTES_LENGTH,
   isCategoryColour,
+  isUnresolved,
   type Category,
   type CategoryPatch,
   type Issue,
@@ -210,9 +211,9 @@ export class FirestoreStore implements Store {
     const current = this.issues.get(id);
     const nowTs = this.sdk.now();
     const patch: WriteData = { status, updated_at: nowTs };
-    if (status === "open") {
+    if (isUnresolved(status)) {
       patch.resolved_at = null;
-    } else if (!current || current.status === "open") {
+    } else if (!current || isUnresolved(current.status)) {
       patch.resolved_at = nowTs;
     }
     await this.sdk.updateDoc(this.sdk.doc(this.db,COL.issues, id), patch);

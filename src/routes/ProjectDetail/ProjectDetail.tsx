@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { IssueStatus, TagFilter } from "@/domain";
-import { TAG_LIST } from "@/domain";
+import { ISSUE_STATUSES, TAG_LIST } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import { useToast } from "@/app/toast-context";
 import { filterProjectIssues } from "@/selectors";
@@ -23,9 +23,7 @@ const STATUS_FILTERS: ReadonlyArray<{
   label: string;
 }> = [
   { value: "all", label: "all" },
-  { value: "open", label: "open" },
-  { value: "done", label: "done" },
-  { value: "dismissed", label: "dismissed" },
+  ...ISSUE_STATUSES.map((s) => ({ value: s, label: s })),
 ];
 
 export function ProjectDetail() {

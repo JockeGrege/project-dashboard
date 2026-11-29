@@ -2,6 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Issue, IssueStatus, Tag } from '@core/domain';
+import { statusActions } from '@core/selectors/status-actions';
 
 import { TagPicker } from '@/components/tag-picker';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
@@ -39,20 +40,10 @@ export function IssueActionsSheet({
     <Modal transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close actions" />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + BrandSpace[3] }]}>
-        {/* Resolutions first: closing an issue is the most common action. */}
-        {issue.status !== 'done' ? (
-          <Item
-            label={issue.status === 'open' ? 'Mark done' : 'Mark done instead'}
-            onPress={act(() => onSetStatus('done'))}
-          />
-        ) : null}
-        {issue.status !== 'dismissed' ? (
-          <Item
-            label={issue.status === 'open' ? 'Dismiss' : 'Dismiss instead'}
-            onPress={act(() => onSetStatus('dismissed'))}
-          />
-        ) : null}
-        {issue.status !== 'open' ? <Item label="Reopen" onPress={act(() => onSetStatus('open'))} /> : null}
+        {/* Status changes first: closing an issue is the most common action. */}
+        {statusActions(issue.status).map((a) => (
+          <Item key={a.status} label={a.label} onPress={act(() => onSetStatus(a.status))} />
+        ))}
 
         <Separator />
         <Item label="Edit text" onPress={act(onEditText)} />

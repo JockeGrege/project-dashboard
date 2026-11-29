@@ -111,6 +111,11 @@ describe("FirestoreStore (emulator)", () => {
     await store.setIssueStatus(issueId, "open");
     await waitFor(() => snap().issues.find((i) => i.id === issueId)?.status === "open");
     expect(snap().issues.find((i) => i.id === issueId)?.resolvedAt).toBeNull();
+
+    // Ongoing is unresolved: no resolvedAt, and it round-trips through Firestore.
+    await store.setIssueStatus(issueId, "ongoing");
+    await waitFor(() => snap().issues.find((i) => i.id === issueId)?.status === "ongoing");
+    expect(snap().issues.find((i) => i.id === issueId)?.resolvedAt).toBeNull();
   });
 
   it("soft-deletes an issue, then purge hard-deletes it and stamps lastPurgeAt", async () => {
