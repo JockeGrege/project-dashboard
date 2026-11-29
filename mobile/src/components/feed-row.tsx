@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { FeedRow as FeedRowData } from '@core/domain';
-import { relativeTime } from '@core/selectors/relative-time';
+import { issueTimeLabel } from '@core/selectors/issue-time-label';
 
 import { StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
@@ -42,7 +42,7 @@ export function FeedRow({ row, now, onPress }: { row: FeedRowData; now: number; 
               {count} image{count === 1 ? '' : 's'}
             </Text>
           ) : null}
-          <Text style={styles.meta}>{relativeTime(issue.createdAt, now)}</Text>
+          <Text style={styles.meta}>{issueTimeLabel(issue.createdAt, now)}</Text>
         </View>
       </View>
     </Pressable>
@@ -65,5 +65,5 @@ const styles = StyleSheet.create({
   dismissed: { color: Brand.ink500 },
   trailing: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: BrandSpace[2] },
   project: { flexShrink: 1, fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300 },
-  meta: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  meta: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500, fontVariant: ['tabular-nums'] },
 });

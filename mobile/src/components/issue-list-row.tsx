@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Issue } from '@core/domain';
-import { relativeTime } from '@core/selectors/relative-time';
+import { issueTimeLabel } from '@core/selectors/issue-time-label';
 
 import { IssueActionsSheet } from '@/components/issue-actions-sheet';
 import { Lightbox } from '@/components/lightbox';
@@ -102,7 +102,7 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
         ) : null}
         <View style={styles.trailing}>
           <TagChip tag={issue.tag} />
-          <Text style={styles.time}>{relativeTime(issue.createdAt, now)}</Text>
+          <Text style={styles.time}>{issueTimeLabel(issue.createdAt, now)}</Text>
         </View>
       </View>
       <Pressable
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     backgroundColor: Brand.vault700,
   },
   thumbImage: { width: '100%', height: '100%' },
-  time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500, fontVariant: ['tabular-nums'] },
   menuBtn: {
     width: 40,
     height: 40,

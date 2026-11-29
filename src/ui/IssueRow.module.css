@@ -140,6 +140,8 @@
   color: var(--ink-500);
   min-width: 3ch;
   text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {

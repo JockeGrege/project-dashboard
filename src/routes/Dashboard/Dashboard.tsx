@@ -5,7 +5,7 @@ import {
   groupByCategory,
   paginate,
   recentOpenIssues,
-  relativeTime,
+  issueTimeLabel,
   sortProjects,
 } from "@/selectors";
 import {
@@ -192,7 +192,7 @@ export function Dashboard() {
                   text={issue.text}
                   status={issue.status}
                   tag={issue.tag}
-                  timeLabel={relativeTime(issue.createdAt, now)}
+                  timeLabel={issueTimeLabel(issue.createdAt, now)}
                   projectName={project.name}
                   to={`/project/${project.id}`}
                   attachments={issue.attachments}
