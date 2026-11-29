@@ -59,17 +59,23 @@ export function IssueRow({
   const ongoing = status === "ongoing";
 
   const trailing = (
+    // Two lines on wide screens: what it is (project, tag) above when it was
+    // filed (images, time). Narrow screens run them together on one line.
     <span className={styles.trailing}>
-      <TagChip tag={tag} size="sm" />
-      {projectName ? (
-        <span className={styles.project}>{projectName}</span>
-      ) : null}
-      {to && count > 0 ? (
-        <span className={styles.attachMeta}>
-          {count} image{count === 1 ? "" : "s"}
-        </span>
-      ) : null}
-      <span className={styles.time}>{timeLabel}</span>
+      <span className={styles.metaLine}>
+        {projectName ? (
+          <span className={styles.project}>{projectName}</span>
+        ) : null}
+        <TagChip tag={tag} size="sm" />
+      </span>
+      <span className={styles.metaLine}>
+        {to && count > 0 ? (
+          <span className={styles.attachMeta}>
+            {count} image{count === 1 ? "" : "s"}
+          </span>
+        ) : null}
+        <span className={styles.time}>{timeLabel}</span>
+      </span>
     </span>
   );
 
