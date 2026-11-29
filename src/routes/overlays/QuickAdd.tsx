@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Project, Tag } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import { AttachmentStrip, useIssueAttachments } from "@/uploads";
-import { monogram } from "@/selectors";
+import { monogram, projectsByRecentUse } from "@/selectors";
 import { IssueTextArea, Modal, TagPicker } from "@/ui";
 import styles from "./QuickAdd.module.css";
 
@@ -18,7 +18,7 @@ interface QuickAddProps {
  * without a tag is a first-class outcome — no warning, no confirm.
  */
 export function QuickAdd({ onClose, projectId, onFiled }: QuickAddProps) {
-  const { projects } = useStore();
+  const { projects, issues } = useStore();
   const store = useStoreApi();
   const att = useIssueAttachments();
 
@@ -30,8 +30,8 @@ export function QuickAdd({ onClose, projectId, onFiled }: QuickAddProps) {
   const [error, setError] = useState<string | null>(null);
 
   const sorted = useMemo(
-    () => [...projects].sort((a, b) => a.name.localeCompare(b.name)),
-    [projects],
+    () => projectsByRecentUse(projects, issues),
+    [projects, issues],
   );
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,8 +95,8 @@ export function QuickAdd({ onClose, projectId, onFiled }: QuickAddProps) {
   }, []);
 
   return (
-    <Modal onClose={onClose} label="File an idea" className={styles.panel}>
-      <p className={styles.title}>File an idea</p>
+    <Modal onClose={onClose} label="Add an idea" className={styles.panel}>
+      <p className={styles.title}>Add an idea</p>
 
       <IssueTextArea
         value={text}
@@ -182,10 +182,10 @@ export function QuickAdd({ onClose, projectId, onFiled }: QuickAddProps) {
           onClick={submit}
         >
           {busy
-            ? "Filing…"
+            ? "Adding…"
             : att.isUploading
               ? "Uploading…"
-              : "File ⌘⏎"}
+              : "Add ⌘⏎"}
         </button>
       </div>
     </Modal>

@@ -112,7 +112,7 @@ export function AppShell() {
       {overlay === "add" ? (
         <QuickAdd
           onClose={close}
-          onFiled={(projectName) => toast(`Filed to ${projectName}`)}
+          onFiled={(projectName) => toast(`Added to ${projectName}`)}
         />
       ) : null}
       {overlay === "search" ? <CommandSearch onClose={close} /> : null}
