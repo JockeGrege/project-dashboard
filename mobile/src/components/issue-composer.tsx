@@ -68,6 +68,8 @@ export function IssueComposer({ projectId }: { projectId: string }) {
       ) : null}
 
       <View style={styles.controls}>
+        {/* Tag sits next to Add: pick a tag, then add, in one place. */}
+        <View style={styles.spacer} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={tag ? `Tag: ${tag}. Change tag` : 'Choose a tag'}
@@ -76,7 +78,6 @@ export function IssueComposer({ projectId }: { projectId: string }) {
           style={styles.tagTrigger}>
           {tag ? <TagChip tag={tag} /> : <Text style={styles.tagHint}>tag ▾</Text>}
         </Pressable>
-        <View style={styles.spacer} />
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ disabled: !canAdd }}
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
     color: Brand.ink100,
   },
   controls: { flexDirection: 'row', alignItems: 'center' },
-  tagTrigger: { minHeight: 40, justifyContent: 'center' },
+  tagTrigger: { minHeight: 40, justifyContent: 'center', marginRight: BrandSpace[3] },
   tagHint: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
   spacer: { flex: 1 },
   add: {

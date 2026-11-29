@@ -11,6 +11,8 @@
 .controls {
   display: flex;
   align-items: center;
+  /* Tag + Add sit on the right even when the hint is hidden (narrow screens). */
+  justify-content: flex-end;
   gap: var(--sp-3);
 }
 
@@ -26,12 +28,10 @@
 }
 
 .hint {
-  flex: 1;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: var(--track-mono);
   color: var(--ink-500);
-  text-align: right;
 }
 
 .add {
