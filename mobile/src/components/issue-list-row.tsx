@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -7,6 +6,7 @@ import { relativeTime } from '@core/selectors/relative-time';
 
 import { IssueActionsSheet } from '@/components/issue-actions-sheet';
 import { Lightbox } from '@/components/lightbox';
+import { RemoteImage } from '@/components/remote-image';
 import { STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
@@ -95,7 +95,7 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
                 accessibilityLabel={`View image ${i + 1} of ${count}`}
                 onPress={() => setLightbox(i)}
                 style={styles.thumb}>
-                <Image source={{ uri: url }} style={styles.thumbImage} contentFit="cover" />
+                <RemoteImage url={url} style={styles.thumbImage} contentFit="cover" />
               </Pressable>
             ))}
           </ScrollView>

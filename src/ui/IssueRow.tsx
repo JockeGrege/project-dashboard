@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { IssueStatus, Tag } from "@/domain";
+import { RemoteImage } from "./RemoteImage";
 import { StatusStamp } from "./StatusStamp";
 import { TagChip } from "./TagChip";
 import styles from "./IssueRow.module.css";
@@ -89,7 +90,7 @@ export function IssueRow({
             aria-label={`View image ${i + 1} of ${count}`}
             onClick={() => onOpenImage?.(i)}
           >
-            <img src={url} alt="" loading="lazy" />
+            <RemoteImage url={url} alt="" loading="lazy" />
           </button>
         ))}
       </div>

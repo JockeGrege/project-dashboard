@@ -1,0 +1,33 @@
+/* While a retry waits, what loaded was imgbb's blue error card: hide it and
+   let the container's own background show through. */
+.img[data-retrying] {
+  visibility: hidden;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-width: 100%;
+  min-height: 100%;
+  padding: var(--sp-1);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: var(--leading-snug);
+  letter-spacing: var(--track-mono);
+  text-align: center;
+  color: var(--ink-500);
+  background: var(--vault-700);
+}
+
+.retry {
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--vault-900);
+  background: var(--brass);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+}

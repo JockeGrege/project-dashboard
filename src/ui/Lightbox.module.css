@@ -16,6 +16,13 @@
   box-shadow: 0 24px 64px -12px rgba(0, 0, 0, 0.7);
 }
 
+/* The "Image unavailable" tile has no intrinsic size like a picture does. */
+span.image {
+  width: min(420px, 80vw);
+  height: 280px;
+  font-size: var(--text-small);
+}
+
 .close {
   position: absolute;
   top: -14px;

@@ -1,4 +1,4 @@
-import { Image } from 'expo-image';
+import { RemoteImage } from '@/components/remote-image';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -27,11 +27,12 @@ export function Lightbox({
     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close image" />
-        <Image
-          source={{ uri: urls[index] }}
+        <RemoteImage
+          url={urls[index]!}
           style={styles.image}
           contentFit="contain"
           accessibilityLabel={`Image ${index + 1} of ${urls.length}`}
+          retryButton
         />
         <Pressable
           accessibilityRole="button"
