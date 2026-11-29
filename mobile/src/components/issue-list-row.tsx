@@ -1,10 +1,12 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Issue } from '@core/domain';
 import { relativeTime } from '@core/selectors/relative-time';
 
 import { IssueActionsSheet } from '@/components/issue-actions-sheet';
+import { Lightbox } from '@/components/lightbox';
 import { STAMP_WIDTH, StatusStamp } from '@/components/status-stamp';
 import { TagChip } from '@/components/tag-chip';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
@@ -26,6 +28,8 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(issue.text);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [lightbox, setLightbox] = useState<number | null>(null);
+  const count = issue.attachments.length;
 
   async function save() {
     const trimmed = draft.trim();
@@ -82,6 +86,20 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
           ]}>
           {issue.text}
         </Text>
+        {count > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.thumbs}>
+            {issue.attachments.map((url, i) => (
+              <Pressable
+                key={`${url}-${i}`}
+                accessibilityRole="imagebutton"
+                accessibilityLabel={`View image ${i + 1} of ${count}`}
+                onPress={() => setLightbox(i)}
+                style={styles.thumb}>
+                <Image source={{ uri: url }} style={styles.thumbImage} contentFit="cover" />
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
         <View style={styles.trailing}>
           <TagChip tag={issue.tag} />
           <Text style={styles.time}>{relativeTime(issue.createdAt, now)}</Text>
@@ -109,6 +127,14 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
           onDelete={confirmDelete}
         />
       ) : null}
+      {lightbox !== null ? (
+        <Lightbox
+          urls={issue.attachments}
+          index={lightbox}
+          onClose={() => setLightbox(null)}
+          onIndexChange={setLightbox}
+        />
+      ) : null}
     </View>
   );
 }
@@ -126,6 +152,17 @@ const styles = StyleSheet.create({
   done: { textDecorationLine: 'line-through', color: Brand.ink500 },
   dismissed: { color: Brand.ink500 },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[2] },
+  thumbs: { gap: BrandSpace[2] },
+  thumb: {
+    width: 64,
+    height: 64,
+    borderRadius: BrandRadius.sm,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    overflow: 'hidden',
+    backgroundColor: Brand.vault700,
+  },
+  thumbImage: { width: '100%', height: '100%' },
   time: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
   menuBtn: {
     width: 40,

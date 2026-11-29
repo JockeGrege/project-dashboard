@@ -3,28 +3,33 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Tag } from '@core/domain';
 
+import { AttachButtons } from '@/components/attach-buttons';
+import { AttachmentStrip } from '@/components/attachment-strip';
 import { TagChip } from '@/components/tag-chip';
 import { TagPicker } from '@/components/tag-picker';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStoreApi } from '@/data/store-provider';
+import { useAttachments } from '@/media/use-attachments';
 
 /** The always-present "add an issue" block at the top of a project's list (web: IssueComposer). */
 export function IssueComposer({ projectId }: { projectId: string }) {
   const store = useStoreApi();
+  const att = useAttachments();
   const [text, setText] = useState('');
   const [tag, setTag] = useState<Tag | null>(null);
   const [pickingTag, setPickingTag] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const canAdd = text.trim().length > 0 && !busy;
+  const canAdd = text.trim().length > 0 && !busy && !att.isUploading && !att.hasError;
 
   async function add() {
     if (!canAdd) return;
     setBusy(true);
     setError(null);
     try {
-      await store.createIssue({ projectId, text: text.trim(), tag });
+      await store.createIssue({ projectId, text: text.trim(), tag, attachments: att.urls });
+      att.reset();
       setText('');
       setTag(null);
       setPickingTag(false);
@@ -48,6 +53,8 @@ export function IssueComposer({ projectId }: { projectId: string }) {
         accessibilityLabel="New issue text"
         selectionColor={Brand.brass}
       />
+      <AttachmentStrip items={att.items} onRetry={att.retry} onRemove={att.remove} />
+      <AttachButtons att={att} />
 
       {pickingTag ? (
         <TagPicker
@@ -77,7 +84,7 @@ export function IssueComposer({ projectId }: { projectId: string }) {
           onPress={add}
           style={({ pressed }) => [styles.add, pressed && styles.addPressed, !canAdd && styles.addDisabled]}>
           <Text style={[styles.addLabel, !canAdd && styles.addLabelDisabled]}>
-            {busy ? 'Adding…' : 'Add'}
+            {busy ? 'Adding…' : att.isUploading ? 'Uploading…' : 'Add'}
           </Text>
         </Pressable>
       </View>

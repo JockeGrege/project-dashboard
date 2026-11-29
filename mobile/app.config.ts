@@ -12,17 +12,22 @@ import type { ConfigContext, ExpoConfig } from 'expo/config';
 
 const UNSET_UID = '__REPLACE_ME__';
 
-/** VITE_ALLOWED_UID from the repo-root .env the web app already uses. */
-function readAllowedUid(): string | null {
+/** A value from the repo-root .env the web app already uses; blank → null. */
+function readRootEnv(name: string): string | null {
   const envPath = path.resolve(__dirname, '..', '.env');
   if (!fs.existsSync(envPath)) return null;
   for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const match = /^\s*VITE_ALLOWED_UID\s*=\s*(.*?)\s*$/.exec(line);
+    const match = new RegExp(`^\\s*${name}\\s*=\\s*(.*?)\\s*$`).exec(line);
     if (!match) continue;
     const value = match[1].replace(/^["']|["']$/g, '');
-    return value === '' || value === UNSET_UID ? null : value;
+    return value === '' ? null : value;
   }
   return null;
+}
+
+function readAllowedUid(): string | null {
+  const value = readRootEnv('VITE_ALLOWED_UID');
+  return value === UNSET_UID ? null : value;
 }
 
 /**
@@ -51,5 +56,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     ...config.extra,
     allowedUid: readAllowedUid(),
     googleWebClientId: readGoogleWebClientId(),
+    // The Cloudflare Worker that proxies image uploads to imgbb (worker/) —
+    // the same endpoint the web uses. Null → attaching images is unavailable.
+    imageUploadUrl: readRootEnv('VITE_IMAGE_UPLOAD_URL'),
   },
 });

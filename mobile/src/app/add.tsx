@@ -16,9 +16,12 @@ import type { Tag } from '@core/domain';
 import { monogram } from '@core/selectors/monogram';
 import { projectsByRecentUse } from '@core/selectors/recent-projects';
 
+import { AttachButtons } from '@/components/attach-buttons';
+import { AttachmentStrip } from '@/components/attachment-strip';
 import { TagPicker } from '@/components/tag-picker';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStore, useStoreApi } from '@/data/store-provider';
+import { useAttachments } from '@/media/use-attachments';
 
 /**
  * "Add an idea" — native counterpart of the web's QuickAdd overlay: text, a
@@ -28,6 +31,7 @@ import { useStore, useStoreApi } from '@/data/store-provider';
 export default function AddScreen() {
   const { projects, issues } = useStore();
   const store = useStoreApi();
+  const att = useAttachments();
 
   const [text, setText] = useState('');
   const [pickedId, setPickedId] = useState<string | null>(null);
@@ -44,7 +48,8 @@ export default function AddScreen() {
   }, [sorted, query]);
 
   const picked = pickedId ? (projects.find((p) => p.id === pickedId) ?? null) : null;
-  const canSubmit = text.trim().length > 0 && picked !== null && !busy;
+  const canSubmit =
+    text.trim().length > 0 && picked !== null && !busy && !att.isUploading && !att.hasError;
 
   async function submit() {
     if (!canSubmit || !picked || filingRef.current) return;
@@ -52,7 +57,8 @@ export default function AddScreen() {
     setBusy(true);
     setError(null);
     try {
-      await store.createIssue({ projectId: picked.id, text: text.trim(), tag });
+      await store.createIssue({ projectId: picked.id, text: text.trim(), tag, attachments: att.urls });
+      att.reset();
       ToastAndroid.show(`Added to ${picked.name}`, ToastAndroid.SHORT);
       router.back();
     } catch (err) {
@@ -82,6 +88,8 @@ export default function AddScreen() {
             accessibilityLabel="Issue text"
             selectionColor={Brand.brass}
           />
+          <AttachmentStrip items={att.items} onRetry={att.retry} onRemove={att.remove} />
+          <AttachButtons att={att} />
 
           <View style={styles.projectField}>
             <Text style={styles.arrow}>→</Text>
@@ -157,7 +165,7 @@ export default function AddScreen() {
               !canSubmit && styles.fileDisabled,
             ]}>
             <Text style={[styles.fileLabel, !canSubmit && styles.fileLabelDisabled]}>
-              {busy ? 'Adding…' : 'Add'}
+              {busy ? 'Adding…' : att.isUploading ? 'Uploading…' : 'Add'}
             </Text>
           </Pressable>
         </View>
