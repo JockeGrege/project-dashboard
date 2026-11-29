@@ -1,9 +1,4 @@
 import {
-  Timestamp,
-  type DocumentData,
-  type QueryDocumentSnapshot,
-} from "firebase/firestore";
-import {
   DEFAULT_SETTINGS,
   safeParseCategory,
   safeParseIssue,
@@ -19,21 +14,35 @@ import { sanitizeImageUrls } from "./attachments";
 
 /**
  * Firestore stores snake_case fields and `Timestamp` values (spec's data model).
- * These mappers are the only place that shape is known: everything above the
- * Store sees camelCase domain objects with epoch-millisecond timestamps.
+ * These read mappers are the only place that shape is known: everything above
+ * the Store sees camelCase domain objects with epoch-millisecond timestamps.
+ *
+ * Deliberately SDK-free so both the web app (Firebase Web SDK) and the Android
+ * app (React Native Firebase, native SDK) read documents through the same code.
+ * Both SDKs' snapshots and `Timestamp`s satisfy the structural types below.
  */
 
+export type DocFields = Readonly<Record<string, unknown>>;
+
+export interface DocSnap {
+  readonly id: string;
+  data(): DocFields;
+}
+
+const isTimestampLike = (v: unknown): v is { toMillis(): number } =>
+  typeof v === "object" &&
+  v !== null &&
+  typeof (v as { toMillis?: unknown }).toMillis === "function";
+
 const ms = (v: unknown): number | null => {
-  if (v instanceof Timestamp) return v.toMillis();
+  if (isTimestampLike(v)) return v.toMillis();
   if (typeof v === "number") return v;
   return null;
 };
 
 const msOr = (v: unknown, fallback: number): number => ms(v) ?? fallback;
 
-export function toProject(
-  snap: QueryDocumentSnapshot<DocumentData>,
-): Project | null {
+export function toProject(snap: DocSnap): Project | null {
   const d = snap.data();
   const now = Date.now();
   const parsed = safeParseProject({
@@ -57,9 +66,7 @@ export function toProject(
   return parsed.data;
 }
 
-export function toIssue(
-  snap: QueryDocumentSnapshot<DocumentData>,
-): Issue | null {
+export function toIssue(snap: DocSnap): Issue | null {
   const d = snap.data();
   const now = Date.now();
   const parsed = safeParseIssue({
@@ -81,9 +88,7 @@ export function toIssue(
   return parsed.data;
 }
 
-export function toCategory(
-  snap: QueryDocumentSnapshot<DocumentData>,
-): Category | null {
+export function toCategory(snap: DocSnap): Category | null {
   const d = snap.data();
   const parsed = safeParseCategory({
     id: snap.id,
@@ -103,7 +108,7 @@ export function toCategory(
  * routinely partial. Each field falls back to its default independently rather
  * than the whole object reverting when one key is missing.
  */
-export function toSettings(data: DocumentData | undefined): Settings {
+export function toSettings(data: DocFields | undefined): Settings {
   const d = data ?? {};
   const candidate = {
     cardsPerPage:
@@ -114,22 +119,28 @@ export function toSettings(data: DocumentData | undefined): Settings {
       d.view_mode === "flat" || d.view_mode === "category"
         ? d.view_mode
         : DEFAULT_SETTINGS.viewMode,
-    sortOrder: ["name", "added", "activity"].includes(d.sort_order)
-      ? d.sort_order
-      : DEFAULT_SETTINGS.sortOrder,
+    sortOrder:
+      typeof d.sort_order === "string" &&
+      ["name", "added", "activity"].includes(d.sort_order)
+        ? d.sort_order
+        : DEFAULT_SETTINGS.sortOrder,
     lastPurgeAt: ms(d.last_purge_at),
   };
   const parsed = settingsSchema.safeParse(candidate);
   return parsed.success ? parsed.data : { ...DEFAULT_SETTINGS };
 }
 
-export const settingsToDoc = (s: Partial<Settings>): DocumentData => {
-  const out: DocumentData = {};
+/** Domain settings patch → document fields. `fromMillis` comes from the SDK in use. */
+export function settingsToDoc(
+  s: Partial<Settings>,
+  fromMillis: (ms: number) => unknown,
+): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
   if (s.cardsPerPage !== undefined) out.cards_per_page = s.cardsPerPage;
   if (s.viewMode !== undefined) out.view_mode = s.viewMode;
   if (s.sortOrder !== undefined) out.sort_order = s.sortOrder;
   if (s.lastPurgeAt !== undefined) {
-    out.last_purge_at = s.lastPurgeAt === null ? null : Timestamp.fromMillis(s.lastPurgeAt);
+    out.last_purge_at = s.lastPurgeAt === null ? null : fromMillis(s.lastPurgeAt);
   }
   return out;
-};
+}

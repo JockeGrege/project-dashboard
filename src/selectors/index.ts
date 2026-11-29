@@ -1,6 +1,7 @@
 export { monogram } from "./monogram";
 export { relativeTime } from "./relative-time";
 export { sortProjects } from "./sort-projects";
+export { projectsByRecentUse } from "./recent-projects";
 export { paginate, type Page } from "./paginate";
 export { groupByCategory } from "./group-by-category";
 export { recentOpenIssues, type RecentOptions } from "./recent-open-issues";

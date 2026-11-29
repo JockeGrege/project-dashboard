@@ -15,9 +15,14 @@ test("file an idea with the keyboard and see it in the feed", async ({ page }) =
   await page.getByPlaceholder("project").fill("core");
   await page.getByRole("button", { name: "CO core" }).click();
 
-  await page.getByRole("button", { name: /^File/ }).click();
+  // Exact name, scoped to the dialog: "Add an issue" (floating button) and
+  // "Add image" (attachment picker) also start with "Add".
+  await page
+    .getByRole("dialog", { name: "Add an idea" })
+    .getByRole("button", { name: "Add ⌘⏎", exact: true })
+    .click();
 
-  await expect(page.getByText("Filed to core")).toBeVisible();
+  await expect(page.getByText("Added to core")).toBeVisible();
   await expect(page.getByText(idea)).toBeVisible();
 });
 
@@ -53,7 +58,7 @@ test("⌘⏎ files the idea even when focus has left the textarea", async ({
   // <body> — outside the panel. ⌘⏎ must still file, without a tag selected.
   await page.locator("body").press("ControlOrMeta+Enter");
 
-  await expect(page.getByText("Filed to core")).toBeVisible();
+  await expect(page.getByText("Added to core")).toBeVisible();
   await expect(page.getByText(idea)).toBeVisible();
 });
 
@@ -204,7 +209,7 @@ test("the Back button closes an overlay instead of navigating away", async ({
   await expect(page.getByRole("link", { name: /hypomone/i })).toBeVisible();
 
   await page.locator("body").press("a");
-  const panel = page.getByRole("dialog", { name: "File an idea" });
+  const panel = page.getByRole("dialog", { name: "Add an idea" });
   await expect(panel).toBeVisible();
 
   // The device Back button / Android back gesture reaches the SPA as a popstate;

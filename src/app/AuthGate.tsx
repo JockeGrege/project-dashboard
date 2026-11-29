@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AnvilMark } from "@/ui";
 import { FirestoreStore, type Store } from "@/store";
 import { getDb } from "@/firebase/init";
+import { webFirestoreSdk } from "@/firebase/firestore-sdk";
 import {
   onAuthChange,
   signInWithGoogle,
@@ -25,7 +26,7 @@ export function AuthGate({ render }: AuthGateProps) {
 
   const effectiveUid = auth.uid ?? auth.unpinnedUid;
   const store = useMemo(
-    () => (effectiveUid ? new FirestoreStore(getDb()) : null),
+    () => (effectiveUid ? new FirestoreStore(webFirestoreSdk, getDb()) : null),
     [effectiveUid],
   );
 

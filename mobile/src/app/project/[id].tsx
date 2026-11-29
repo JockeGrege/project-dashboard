@@ -1,0 +1,323 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import {
+  Alert,
+  FlatList,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  ToastAndroid,
+  View,
+} from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { TAG_LIST, type IssueStatus, type TagFilter } from '@core/domain';
+import { filterProjectIssues } from '@core/selectors/filter-project-issues';
+import { monogram } from '@core/selectors/monogram';
+
+import { IssueComposer } from '@/components/issue-composer';
+import { IssueListRow } from '@/components/issue-list-row';
+import { LinkText } from '@/components/link-text';
+import { ProjectDetailsPanel } from '@/components/project-details-panel';
+import { STAMP_WIDTH } from '@/components/status-stamp';
+import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
+import { useStore, useStoreApi } from '@/data/store-provider';
+
+const TAG_FILTERS: readonly { value: TagFilter; label: string }[] = [
+  { value: 'all', label: 'all' },
+  ...TAG_LIST.map((m) => ({ value: m.tag as TagFilter, label: m.label })),
+  { value: 'untagged', label: 'untagged' },
+];
+
+const STATUS_FILTERS: readonly { value: IssueStatus | 'all'; label: string }[] = [
+  { value: 'all', label: 'all' },
+  { value: 'open', label: 'open' },
+  { value: 'done', label: 'done' },
+  { value: 'dismissed', label: 'dismissed' },
+];
+
+// Ledger gutter: the rule sits on the right edge of the stamp column, as on the web.
+const GUTTER_OFFSET = BrandSpace[2] + STAMP_WIDTH;
+
+/** Native counterpart of the web's ProjectDetail screen. */
+export default function ProjectScreen() {
+  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { projects, issues } = useStore();
+  const store = useStoreApi();
+  const insets = useSafeAreaInsets();
+  const [now] = useState(() => Date.now());
+
+  const [tag, setTag] = useState<TagFilter>('all');
+  const [status, setStatus] = useState<IssueStatus | 'all'>('all');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+
+  const project = projects.find((p) => p.id === id) ?? null;
+  const list = useMemo(() => filterProjectIssues(issues, id, { tag, status }), [issues, id, tag, status]);
+
+  if (!project) {
+    return (
+      <SafeAreaView style={[styles.screen, styles.missing]}>
+        <Text style={styles.muted}>That project doesn’t exist, or was deleted.</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backBtn}>
+          <Text style={styles.back}>‹ back to the board</Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  const noLinks = !project.repoUrl && !project.websiteUrl && !project.hostMachine;
+  const hasDetails = project.links.length > 0 || project.notes !== null || project.description !== null;
+  const resolvedFilter = status === 'done' || status === 'dismissed' ? status : null;
+
+  function confirmBulkDelete(which: 'done' | 'dismissed') {
+    const ids = list.map((i) => i.id);
+    const noun = ids.length === 1 ? 'issue' : 'issues';
+    Alert.alert(
+      `Delete ${ids.length} ${which} ${noun}?`,
+      'They move to Deleted issues. Purge in Settings removes them for good.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            if (bulkBusy) return;
+            setBulkBusy(true);
+            try {
+              await Promise.all(ids.map((issueId) => store.deleteIssue(issueId)));
+              ToastAndroid.show(`Deleted ${ids.length} ${noun}`, ToastAndroid.SHORT);
+            } finally {
+              setBulkBusy(false);
+            }
+          },
+        },
+      ],
+    );
+  }
+
+  const header = (
+    <View style={styles.headerBlock}>
+      <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.backBtn}>
+        <Text style={styles.back}>‹ back</Text>
+      </Pressable>
+
+      <View style={styles.head}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>{monogram(project.name)}</Text>
+        </View>
+        <View style={styles.headText}>
+          <Text style={styles.name}>{project.name}</Text>
+          {project.description ? (
+            <LinkText style={styles.description}>{project.description}</LinkText>
+          ) : null}
+          <View style={styles.linkline}>
+            {project.repoUrl ? (
+              <ExternalLink label="repo" url={project.repoUrl} />
+            ) : null}
+            {project.websiteUrl ? (
+              <ExternalLink label="website" url={project.websiteUrl} />
+            ) : null}
+            {project.hostMachine ? <Text style={styles.hostChip}>⌂ {project.hostMachine}</Text> : null}
+            {noLinks ? <Text style={styles.metaEmpty}>no links yet</Text> : null}
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.detailsBar}>
+        {hasDetails ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails((v) => !v)}
+            hitSlop={6}
+            style={styles.detailsToggle}>
+            <Text style={styles.detailsLabel}>{showDetails ? '▾' : '▸'} More details</Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/edit/[id]', params: { id: project.id } })}
+          hitSlop={6}
+          style={styles.editMeta}>
+          <Text style={styles.editMetaLabel}>edit meta</Text>
+        </Pressable>
+      </View>
+      {hasDetails && showDetails ? <ProjectDetailsPanel project={project} /> : null}
+
+      <View style={styles.filters}>
+        <FilterRow label="tag" options={TAG_FILTERS} value={tag} onChange={setTag} />
+        <FilterRow label="status" options={STATUS_FILTERS} value={status} onChange={setStatus} />
+      </View>
+
+      <IssueComposer projectId={project.id} />
+
+      {resolvedFilter && list.length > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={bulkBusy}
+          onPress={() => confirmBulkDelete(resolvedFilter)}
+          style={styles.bulkBtn}>
+          <Text style={styles.bulkLabel}>
+            {resolvedFilter === 'done' ? `Delete all done (${list.length})` : `Delete all dismissed (${list.length})`}
+          </Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <SafeAreaView edges={['top']} style={styles.screen}>
+      <FlatList
+        data={list}
+        keyExtractor={(i) => i.id}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BrandSpace[6] }]}
+        ListHeaderComponent={header}
+        renderItem={({ item }) => (
+          <View style={styles.gutter}>
+            <View style={styles.gutterInner}>
+              <IssueListRow issue={item} now={now} />
+            </View>
+          </View>
+        )}
+        ListEmptyComponent={
+          <Text style={styles.empty}>
+            {issues.some((i) => i.projectId === id)
+              ? 'No issues match this filter.'
+              : 'No issues here yet. Add the first one above.'}
+          </Text>
+        }
+      />
+    </SafeAreaView>
+  );
+}
+
+function ExternalLink({ label, url }: { label: string; url: string }) {
+  return (
+    <Text
+      accessibilityRole="link"
+      accessibilityHint={url}
+      onPress={() => void Linking.openURL(url)}
+      style={styles.link}>
+      {label} ↗
+    </Text>
+  );
+}
+
+function FilterRow<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.filterRow}>
+      <Text style={styles.filterLabel}>{label}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+        {options.map((opt) => {
+          const active = opt.value === value;
+          return (
+            <Pressable
+              key={opt.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => onChange(opt.value)}
+              style={[styles.chip, active && styles.chipActive]}>
+              <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{opt.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: Brand.vault900 },
+  missing: { alignItems: 'center', justifyContent: 'center', gap: BrandSpace[3], padding: BrandSpace[4] },
+  content: { paddingHorizontal: BrandSpace[4] },
+  headerBlock: { gap: BrandSpace[4], paddingTop: BrandSpace[3], paddingBottom: BrandSpace[2] },
+  backBtn: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  back: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: BrandSpace[4],
+    paddingBottom: BrandSpace[4],
+    borderBottomWidth: 1,
+    borderBottomColor: Brand.rule,
+  },
+  avatar: {
+    width: 56,
+    height: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Brand.vault600,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.sm,
+  },
+  avatarText: { fontFamily: BrandFont.mono, fontWeight: '500', fontSize: 22, color: Brand.ink100 },
+  headText: { flex: 1, gap: BrandSpace[1] },
+  name: {
+    fontFamily: BrandFont.display,
+    fontWeight: '600',
+    fontSize: 24,
+    letterSpacing: -0.24,
+    color: Brand.ink100,
+  },
+  description: { fontFamily: BrandFont.body, fontSize: 14, lineHeight: 20, color: Brand.ink300 },
+  linkline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: BrandSpace[3], marginTop: BrandSpace[1] },
+  link: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300, textDecorationLine: 'underline' },
+  hostChip: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  metaEmpty: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  detailsBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -BrandSpace[2] },
+  detailsToggle: { minHeight: 36, justifyContent: 'center' },
+  detailsLabel: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300 },
+  editMeta: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.sm,
+  },
+  editMetaLabel: { fontFamily: BrandFont.mono, fontSize: 12, color: Brand.ink300 },
+  filters: { gap: BrandSpace[2] },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
+  filterLabel: {
+    width: 52,
+    fontFamily: BrandFont.mono,
+    fontSize: 11,
+    letterSpacing: 11 * 0.14,
+    textTransform: 'uppercase',
+    color: Brand.ink500,
+  },
+  chips: { gap: BrandSpace[1], paddingRight: BrandSpace[4] },
+  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, borderRadius: BrandRadius.sm },
+  chipActive: { backgroundColor: Brand.vault700 },
+  chipLabel: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  chipLabelActive: { color: Brand.ink100 },
+  bulkBtn: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: BrandSpace[2] },
+  bulkLabel: {
+    fontFamily: BrandFont.mono,
+    fontSize: 11,
+    letterSpacing: 11 * 0.14,
+    textTransform: 'uppercase',
+    color: Brand.ink500,
+  },
+  gutter: { marginLeft: GUTTER_OFFSET, borderLeftWidth: 1, borderLeftColor: Brand.rule },
+  gutterInner: { marginLeft: -GUTTER_OFFSET - 1 },
+  empty: { fontFamily: BrandFont.body, fontSize: 14, color: Brand.ink300, paddingVertical: BrandSpace[4] },
+  muted: { fontFamily: BrandFont.body, fontSize: 15, color: Brand.ink300, textAlign: 'center' },
+});
