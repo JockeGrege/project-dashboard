@@ -13,15 +13,18 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import type { Project } from '@core/domain';
 import { groupByCategory } from '@core/selectors/group-by-category';
+import { recentOpenIssues } from '@core/selectors/recent-open-issues';
 import { sortProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
+import { ResolvedSwitch, SortButton, ViewToggle } from '@/components/board-controls';
 import { CategoryBay } from '@/components/category-bay';
+import { FeedRow } from '@/components/feed-row';
 import { NewProjectTile } from '@/components/new-project-tile';
 import { useSignedInUser } from '@/components/auth-gate';
 import { ProjectTile } from '@/components/project-tile';
 import { Brand, BrandFont, BrandSpace } from '@/constants/brand';
-import { useStore } from '@/data/store-provider';
+import { useStore, useStoreApi } from '@/data/store-provider';
 import { getAppVersion } from '@/firebase/config';
 
 // Same grid rule as the web dashboard at phone width:
@@ -32,11 +35,11 @@ const GUTTER = BrandSpace[4];
 // Web: the floating Add sits at bottom: calc(var(--sp-6) + 8px + safe-area).
 const FAB_LIFT = BrandSpace[6] + 8;
 
-const SORT_LABEL = { activity: 'by activity', name: 'by name', added: 'newest first' } as const;
-
 export default function BoardScreen() {
   const { projects, issues, categories, settings, status, error } = useStore();
+  const store = useStoreApi();
   const user = useSignedInUser();
+  const [showResolved, setShowResolved] = useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   // Only the "activity" sort is time-adjacent, and it ignores `now` today; a
@@ -53,6 +56,10 @@ export default function BoardScreen() {
   );
 
   const groups = useMemo(() => groupByCategory(ordered, categories), [ordered, categories]);
+  const feed = useMemo(
+    () => recentOpenIssues(issues, projects, { includeResolved: showResolved }),
+    [issues, projects, showResolved],
+  );
 
   const columns = Math.max(2, Math.floor((width - 2 * GUTTER + GAP) / (MIN_TILE + GAP)));
   const tileWidth = (width - 2 * GUTTER - GAP * (columns - 1)) / columns;
@@ -63,18 +70,37 @@ export default function BoardScreen() {
   const open = (project: Project) =>
     router.push({ pathname: '/project/[id]', params: { id: project.id } });
 
+  // Web: the "projects" section head — view toggle + sort, both shared settings.
   const eyebrow = (
-    <Text style={styles.eyebrow}>
-      {ordered.length} {ordered.length === 1 ? 'project' : 'projects'} · {SORT_LABEL[settings.sortOrder]}
-    </Text>
+    <View style={styles.sectionHead}>
+      <Text style={styles.eyebrow}>projects</Text>
+      <View style={styles.controls}>
+        <ViewToggle value={settings.viewMode} onChange={(viewMode) => void store.updateSettings({ viewMode })} />
+        <SortButton value={settings.sortOrder} onChange={(sortOrder) => void store.updateSettings({ sortOrder })} />
+      </View>
+    </View>
   );
+  // Web: the "recent · open issues · all projects" section, under the projects.
   const footer = (
-    <Text style={styles.footer}>
-      {user.email ?? user.uid} · v{getAppVersion()} ·{' '}
-      <Text style={styles.signOut} onPress={() => void user.signOut()}>
-        sign out
+    <View style={styles.feedSection}>
+      <View style={styles.sectionHead}>
+        <Text style={styles.eyebrow}>recent · open issues · all projects</Text>
+        <ResolvedSwitch value={showResolved} onChange={setShowResolved} />
+      </View>
+      {feed.length === 0 ? (
+        <Text style={styles.feedEmpty}>
+          {showResolved ? 'No issues filed yet.' : "Nothing open. Every idea you've filed is done or dismissed."}
+        </Text>
+      ) : (
+        feed.map((row) => <FeedRow key={row.issue.id} row={row} now={now} onPress={() => open(row.project)} />)
+      )}
+      <Text style={styles.footer}>
+        {user.email ?? user.uid} · v{getAppVersion()} ·{' '}
+        <Text style={styles.signOut} onPress={() => void user.signOut()}>
+          sign out
+        </Text>
       </Text>
-    </Text>
+    </View>
   );
   // The new-project tile is the flat grid's first cell, as on the web.
   const flatCells: (Project | 'new')[] = ['new', ...ordered];
@@ -190,9 +216,18 @@ const styles = StyleSheet.create({
     letterSpacing: 15 * 0.12,
     color: Brand.ink100,
   },
-  eyebrow: {
+  sectionHead: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: BrandSpace[2],
     marginTop: BrandSpace[4],
-    marginBottom: BrandSpace[1],
+  },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
+  feedSection: { marginTop: BrandSpace[5], gap: BrandSpace[1] },
+  feedEmpty: { fontFamily: BrandFont.body, fontSize: 14, color: Brand.ink300, paddingVertical: BrandSpace[3] },
+  eyebrow: {
     fontFamily: BrandFont.mono,
     fontSize: 11,
     textTransform: 'uppercase',

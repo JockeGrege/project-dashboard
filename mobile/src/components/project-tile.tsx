@@ -18,7 +18,12 @@ interface ProjectTileProps {
  * repo/host line under 400px, so it's omitted here too. Tapping opens the
  * project screen.
  */
+// A word longer than this doesn't fit the tile's text width at 13px and would
+// break mid-word ("Portionskalkylat / or"); such names shrink to one line instead.
+const MAX_WORD_CHARS = 11;
+
 export function ProjectTile({ name, accent, width, onPress }: ProjectTileProps) {
+  const hasLongWord = name.split(/\s+/).some((word) => word.length > MAX_WORD_CHARS);
   return (
     <Pressable
       accessibilityRole="button"
@@ -29,7 +34,11 @@ export function ProjectTile({ name, accent, width, onPress }: ProjectTileProps) 
       <View style={styles.avatar}>
         <Text style={styles.avatarText}>{monogram(name)}</Text>
       </View>
-      <Text style={styles.name} numberOfLines={2}>
+      <Text
+        style={styles.name}
+        numberOfLines={hasLongWord ? 1 : 2}
+        adjustsFontSizeToFit={hasLongWord}
+        minimumFontScale={0.6}>
         {name}
       </Text>
     </Pressable>

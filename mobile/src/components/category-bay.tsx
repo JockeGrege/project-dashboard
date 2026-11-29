@@ -26,7 +26,9 @@ export function CategoryBay({
 }) {
   const inner = width - 2 * BAY_PADDING - 2;
   const columns = Math.max(2, Math.floor((inner + GAP) / (MIN_TILE + GAP)));
-  const tileWidth = (inner - GAP * (columns - 1)) / columns;
+  // Floored: the row wraps, so tiles that sum to exactly `inner` can overflow by
+  // a sub-pixel and push the last column onto the next line.
+  const tileWidth = Math.floor((inner - GAP * (columns - 1)) / columns);
 
   return (
     <View
