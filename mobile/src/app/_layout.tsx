@@ -34,6 +34,7 @@ export default function RootLayout() {
             <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="share" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'fade' }} />
+            <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           </Stack>
         </StoreProvider>
       </AuthGate>

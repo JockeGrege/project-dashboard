@@ -20,6 +20,7 @@ import { monogram } from '@core/selectors/monogram';
 import { IssueComposer } from '@/components/issue-composer';
 import { IssueListRow } from '@/components/issue-list-row';
 import { LinkText } from '@/components/link-text';
+import { ProjectDetailsPanel } from '@/components/project-details-panel';
 import { STAMP_WIDTH } from '@/components/status-stamp';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStore, useStoreApi } from '@/data/store-provider';
@@ -51,6 +52,7 @@ export default function ProjectScreen() {
   const [tag, setTag] = useState<TagFilter>('all');
   const [status, setStatus] = useState<IssueStatus | 'all'>('all');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const project = projects.find((p) => p.id === id) ?? null;
   const list = useMemo(() => filterProjectIssues(issues, id, { tag, status }), [issues, id, tag, status]);
@@ -67,6 +69,7 @@ export default function ProjectScreen() {
   }
 
   const noLinks = !project.repoUrl && !project.websiteUrl && !project.hostMachine;
+  const hasDetails = project.links.length > 0 || project.notes !== null || project.description !== null;
   const resolvedFilter = status === 'done' || status === 'dismissed' ? status : null;
 
   function confirmBulkDelete(which: 'done' | 'dismissed') {
@@ -122,6 +125,29 @@ export default function ProjectScreen() {
           </View>
         </View>
       </View>
+
+      <View style={styles.detailsBar}>
+        {hasDetails ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showDetails }}
+            onPress={() => setShowDetails((v) => !v)}
+            hitSlop={6}
+            style={styles.detailsToggle}>
+            <Text style={styles.detailsLabel}>{showDetails ? '▾' : '▸'} More details</Text>
+          </Pressable>
+        ) : (
+          <View />
+        )}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/edit/[id]', params: { id: project.id } })}
+          hitSlop={6}
+          style={styles.editMeta}>
+          <Text style={styles.editMetaLabel}>edit meta</Text>
+        </Pressable>
+      </View>
+      {hasDetails && showDetails ? <ProjectDetailsPanel project={project} /> : null}
 
       <View style={styles.filters}>
         <FilterRow label="tag" options={TAG_FILTERS} value={tag} onChange={setTag} />
@@ -255,6 +281,18 @@ const styles = StyleSheet.create({
   link: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300, textDecorationLine: 'underline' },
   hostChip: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
   metaEmpty: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
+  detailsBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -BrandSpace[2] },
+  detailsToggle: { minHeight: 36, justifyContent: 'center' },
+  detailsLabel: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300 },
+  editMeta: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.sm,
+  },
+  editMetaLabel: { fontFamily: BrandFont.mono, fontSize: 12, color: Brand.ink300 },
   filters: { gap: BrandSpace[2] },
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
   filterLabel: {
