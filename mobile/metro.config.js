@@ -15,4 +15,18 @@ const config = getDefaultConfig(projectRoot);
 // unless it's listed here.
 config.watchFolders = [workspaceRoot];
 
+// React must be a single copy. Shared files under ../src resolve bare imports
+// from the root node_modules first, which holds the *web* app's React — a
+// second copy whose hook dispatcher is never set, so the first shared hook
+// (src/uploads/use-image-retry) crashed with "Cannot read property
+// 'useMemoCache' of null". Resolve every `react` / `react/*` import as if it
+// came from this app, whatever file asked for it.
+const appEntry = path.join(projectRoot, 'package.json');
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (moduleName === 'react' || moduleName.startsWith('react/')) {
+    return context.resolveRequest({ ...context, originModulePath: appEntry }, moduleName, platform);
+  }
+  return context.resolveRequest(context, moduleName, platform);
+};
+
 module.exports = config;
