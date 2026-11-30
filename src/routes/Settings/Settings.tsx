@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { PROJECT_SORTS, VIEW_MODES, type ProjectSort, type ViewMode } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import { useToast } from "@/app/toast-context";
-import { relativeTime } from "@/selectors";
+import { relativeTime, purgeCounts } from "@/selectors";
 import { ConfirmDialog } from "@/ui";
 import { CategoryManager } from "./CategoryManager";
 import styles from "./Settings.module.css";
@@ -20,7 +20,7 @@ const VIEW_LABELS: Record<ViewMode, string> = {
 };
 
 export function Settings() {
-  const { settings, deletedIssueCount } = useStore();
+  const { settings, deletedIssueCount, deletedProjectCount } = useStore();
   const store = useStoreApi();
   const toast = useToast();
   const now = Date.now();
@@ -150,9 +150,10 @@ export function Settings() {
         <h2 className={styles.heading}>Maintenance</h2>
         <p className={styles.purge}>
           <span>
-            Deleted issues: <strong>{deletedIssueCount}</strong>
+            Deleted projects: <strong>{deletedProjectCount}</strong> · issues:{" "}
+            <strong>{deletedIssueCount}</strong>
           </span>
-          {deletedIssueCount > 0 ? (
+          {deletedIssueCount + deletedProjectCount > 0 ? (
             <button
               type="button"
               className={styles.purgeBtn}
@@ -165,23 +166,21 @@ export function Settings() {
         <p className={styles.hint}>
           {settings.lastPurgeAt
             ? `Last purged ${relativeTime(settings.lastPurgeAt, now)} ago.`
-            : "Never purged. Soft-deleted issues stay as hidden tombstones until you clear them here."}
+            : "Never purged. Deleted projects and issues stay as hidden tombstones until you clear them here."}
         </p>
       </section>
 
       {confirmPurge ? (
         <ConfirmDialog
-          title={`Permanently remove ${deletedIssueCount} deleted ${
-            deletedIssueCount === 1 ? "issue" : "issues"
-          }?`}
-          body="This can't be undone."
-          confirmLabel={`Purge ${deletedIssueCount}`}
+          title={`Permanently remove ${purgeCounts(deletedProjectCount, deletedIssueCount)}?`}
+          body="Undo won't bring them back after this. This can't be undone."
+          confirmLabel="Purge"
           tone="danger"
           onCancel={() => setConfirmPurge(false)}
           onConfirm={async () => {
-            const { issues: removed } = await store.purgeDeleted();
+            const removed = await store.purgeDeleted();
             setConfirmPurge(false);
-            toast(`Purged ${removed} ${removed === 1 ? "issue" : "issues"}`);
+            toast(`Purged ${purgeCounts(removed.projects, removed.issues)}`);
           }}
         />
       ) : null}

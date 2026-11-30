@@ -485,3 +485,22 @@ test("select several projects and act on them together, with undo", async ({ pag
   await expect(bar).toHaveCount(0);
   await expect(board.getByRole("link", { name: /\bcore\b/ })).toBeVisible();
 });
+
+test("purge in Settings removes deleted projects for good", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.getByRole("region", { name: "Projects" });
+  await board.getByRole("link", { name: /\bcore\b/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete project…" }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toHaveCount(0);
+
+  // In-app navigation: a reload would reset the in-memory demo data.
+  await page.getByRole("link", { name: "Settings" }).click();
+  // core has 4 issues in the fixtures; nothing else was deleted.
+  await expect(page.getByText(/Deleted projects:\s*1\s*· issues:\s*4/)).toBeVisible();
+  await page.getByRole("button", { name: "Purge" }).click();
+  await expect(page.getByText("Permanently remove 1 project and 4 issues?")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Purge" }).click();
+  await expect(page.getByText("Purged 1 project and 4 issues")).toBeVisible();
+  await expect(page.getByText(/Deleted projects:\s*0\s*· issues:\s*0/)).toBeVisible();
+});
