@@ -421,3 +421,29 @@ test("right-click a card for project actions, without opening it", async ({ page
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(card).toBeVisible();
 });
+
+test("archived projects live under a quiet Archived tab on the board", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const card = board.getByRole("link", { name: /\bmixer\b/ });
+
+  // No tab until something is archived.
+  await expect(page.getByRole("tab", { name: /archived/i })).toHaveCount(0);
+
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(card).toHaveCount(0);
+
+  const tab = page.getByRole("tab", { name: "archived 1" });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(card).toBeVisible();
+  // Sort and view controls belong to the board, not the archive.
+  await expect(page.getByRole("group", { name: "Project view" })).toBeHidden();
+
+  // Restore the last one: the tab goes away and the board is back.
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(page.getByRole("tab", { name: /archived/i })).toHaveCount(0);
+  await expect(card).toBeVisible();
+});

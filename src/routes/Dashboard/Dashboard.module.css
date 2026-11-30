@@ -37,6 +37,10 @@
   gap: var(--sp-4);
 }
 
+.controls[data-hidden] {
+  visibility: hidden;
+}
+
 .emptyProjects {
   display: flex;
   flex-direction: column;
@@ -158,5 +162,32 @@
     width: 100%;
     flex-wrap: wrap;
     gap: var(--sp-2);
+  }
+}
+
+.archived {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.archivedNote {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-500);
+}
+
+/* Touch screens long-press (browsers send contextmenu); mice right-click. */
+.pointerCoarse {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .pointerFine {
+    display: none;
+  }
+
+  .pointerCoarse {
+    display: inline;
   }
 }

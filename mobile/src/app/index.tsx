@@ -14,11 +14,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Project } from '@core/domain';
 import { groupByCategory } from '@core/selectors/group-by-category';
 import { recentOpenIssues } from '@core/selectors/recent-open-issues';
-import { boardProjects } from '@core/selectors/sort-projects';
+import { archivedProjects, boardProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
 import { confirmDeleteProject, ProjectActionsSheet } from '@/components/project-actions-sheet';
 import { ResolvedSwitch, SortButton, ViewToggle } from '@/components/board-controls';
+import { BoardTabs, type BoardTab } from '@/components/board-tabs';
 import { CategoryBay } from '@/components/category-bay';
 import { FeedRow } from '@/components/feed-row';
 import { NewProjectTile } from '@/components/new-project-tile';
@@ -60,6 +61,15 @@ export default function BoardScreen() {
     [categories],
   );
 
+  const archived = useMemo(() => archivedProjects(projects), [projects]);
+  const [tabPick, setTabPick] = useState<BoardTab>('board');
+  // With nothing archived (the last one restored) there's only the board.
+  const tab: BoardTab = archived.length > 0 ? tabPick : 'board';
+  const showArchived = tab === 'archived';
+  // The head keeps the board controls' measured height on the Archived tab,
+  // so switching tabs doesn't nudge the tabs or the grid.
+  const [controlsHeight, setControlsHeight] = useState(0);
+
   const groups = useMemo(() => groupByCategory(ordered, categories), [ordered, categories]);
   const feed = useMemo(
     () => recentOpenIssues(issues, projects, { includeResolved: showResolved }),
@@ -77,12 +87,24 @@ export default function BoardScreen() {
 
   // Web: the "projects" section head — view toggle + sort, both shared settings.
   const eyebrow = (
-    <View style={styles.sectionHead}>
-      <Text style={styles.eyebrow}>projects</Text>
-      <View style={styles.controls}>
-        <ViewToggle value={settings.viewMode} onChange={(viewMode) => void store.updateSettings({ viewMode })} />
-        <SortButton value={settings.sortOrder} onChange={(sortOrder) => void store.updateSettings({ sortOrder })} />
+    <View style={styles.headBlock}>
+      <View style={[styles.sectionHead, { minHeight: controlsHeight }]}>
+        <BoardTabs value={tab} onChange={setTabPick} archivedCount={archived.length} />
+        {showArchived ? null : (
+          <View style={styles.controls} onLayout={(e) => setControlsHeight(e.nativeEvent.layout.height)}>
+            <ViewToggle value={settings.viewMode} onChange={(viewMode) => void store.updateSettings({ viewMode })} />
+            <SortButton
+              value={settings.sortOrder}
+              onChange={(sortOrder) => void store.updateSettings({ sortOrder })}
+            />
+          </View>
+        )}
       </View>
+      {showArchived ? (
+        <Text style={styles.archivedNote}>
+          Off the board and the feed, data kept. Long-press a project to restore or delete it.
+        </Text>
+      ) : null}
     </View>
   );
   // Web: the "recent · open issues · all projects" section, under the projects.
@@ -108,7 +130,8 @@ export default function BoardScreen() {
     </View>
   );
   // The new-project tile is the flat grid's first cell, as on the web.
-  const flatCells: (Project | 'new')[] = ['new', ...ordered];
+  // The Archived tab reuses the flat grid, without the new-project tile.
+  const flatCells: (Project | 'new')[] = showArchived ? archived : ['new', ...ordered];
 
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
@@ -142,9 +165,9 @@ export default function BoardScreen() {
           <ActivityIndicator color={Brand.ink500} />
           <Text style={styles.muted}>Loading your board…</Text>
         </View>
-      ) : flat ? (
+      ) : flat || showArchived ? (
         <FlatList
-          key={`flat-${columns}`}
+          key={`flat-${columns}-${tab}`}
           data={flatCells}
           keyExtractor={(cell) => (cell === 'new' ? 'new-project' : cell.id)}
           numColumns={columns}
@@ -243,11 +266,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
+    // With wrapping on, a minHeight's spare room goes below the line unless
+    // the line itself is centred.
+    alignContent: 'center',
     justifyContent: 'space-between',
     gap: BrandSpace[2],
     marginTop: BrandSpace[4],
   },
   controls: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[3] },
+  headBlock: { gap: BrandSpace[2] },
+  archivedNote: { fontFamily: BrandFont.body, fontSize: 13, lineHeight: 18, color: Brand.ink500 },
   feedSection: { marginTop: BrandSpace[5], gap: BrandSpace[1] },
   feedEmpty: { fontFamily: BrandFont.body, fontSize: 14, color: Brand.ink300, paddingVertical: BrandSpace[3] },
   eyebrow: {

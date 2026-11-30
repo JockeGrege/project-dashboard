@@ -32,7 +32,7 @@ export function ContextMenu({ x, y, label, onClose, children }: ContextMenuProps
       left: Math.max(MARGIN, Math.min(x, window.innerWidth - width - MARGIN)),
       top: Math.max(MARGIN, Math.min(y, window.innerHeight - height - MARGIN)),
     });
-    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    el.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
   }, [x, y]);
 
   useEffect(() => {
@@ -44,9 +44,15 @@ export function ContextMenu({ x, y, label, onClose, children }: ContextMenuProps
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", onClose, true);
     window.addEventListener("resize", onClose);
+    // Scroll events are delivered on the next frame, so a scroll that happened
+    // just before opening (a scroll-into-view) would close the menu at once.
+    // Only scrolls after the menu is up count.
+    const frame = requestAnimationFrame(() => {
+      window.addEventListener("scroll", onClose, true);
+    });
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("scroll", onClose, true);

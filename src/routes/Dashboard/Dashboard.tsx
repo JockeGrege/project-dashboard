@@ -7,6 +7,7 @@ import {
   recentOpenIssues,
   issueTimeLabel,
   boardProjects,
+  archivedProjects,
   deleteProjectBody,
 } from "@/selectors";
 import { useProjectLifecycle } from "@/app/use-project-lifecycle";
@@ -22,6 +23,7 @@ import {
   Switch,
 } from "@/ui";
 import { ProjectContextMenu } from "./ProjectContextMenu";
+import { BoardTabs, type BoardTab } from "./BoardTabs";
 import styles from "./Dashboard.module.css";
 
 const VIEW_SEGMENTS: ReadonlyArray<{ value: ViewMode; label: string }> = [
@@ -60,6 +62,11 @@ export function Dashboard() {
     [projects, issues, settings.sortOrder, now],
   );
 
+  const archived = useMemo(() => archivedProjects(projects), [projects]);
+  const [tabPick, setTabPick] = useState<BoardTab>("board");
+  // With nothing archived (the last one restored) there's only the board.
+  const tab: BoardTab = archived.length > 0 ? tabPick : "board";
+
   const feed = useMemo(
     () => recentOpenIssues(issues, projects, { includeResolved: showResolved }),
     [issues, projects, showResolved],
@@ -95,8 +102,18 @@ export function Dashboard() {
     <div className={styles.page}>
       <section className={styles.projects}>
         <header className={styles.sectionHead}>
-          <Eyebrow>projects</Eyebrow>
-          <div className={styles.controls}>
+          <BoardTabs
+            value={tab}
+            onChange={setTabPick}
+            archivedCount={archived.length}
+          />
+          {/* Kept in the layout on the Archived tab, just hidden and inert, so
+              the head is the same height at every width and nothing jumps. */}
+          <div
+            className={styles.controls}
+            data-hidden={tab === "archived" || undefined}
+            inert={tab === "archived"}
+          >
             <SegmentedToggle
               segments={VIEW_SEGMENTS}
               value={settings.viewMode}
@@ -107,10 +124,39 @@ export function Dashboard() {
           </div>
         </header>
 
-        {projects.length === 0 ? (
+        {tab === "archived" ? (
+          <div className={styles.archived}>
+            <p className={styles.archivedNote}>
+              Off the board and the feed, data kept.{" "}
+              <span className={styles.pointerFine}>Right-click</span>
+              <span className={styles.pointerCoarse}>Long-press</span> a project
+              to restore or delete it.
+            </p>
+            <div className={styles.grid}>
+              {archived.map((p, i) => (
+                <ProjectCard
+                  key={p.id}
+                  name={p.name}
+                  to={`/project/${p.id}`}
+                  index={i}
+                  accent={
+                    p.categoryId
+                      ? accentByCategory.get(p.categoryId) ?? null
+                      : null
+                  }
+                  repoHost={hostLabel(p.repoUrl)}
+                  hostMachine={p.hostMachine}
+                  onContextMenu={openMenu(p)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : ordered.length === 0 ? (
           <div className={styles.emptyProjects}>
             <p className={styles.empty}>
-              No projects yet. Create one to start filing ideas.
+              {archived.length > 0
+                ? "Every project is archived. Restore one from the Archived tab, or start a new one."
+                : "No projects yet. Create one to start filing ideas."}
             </p>
             <div className={styles.grid}>
               <NewProjectTile />

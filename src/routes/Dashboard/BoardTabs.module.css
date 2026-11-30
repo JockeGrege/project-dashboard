@@ -1,0 +1,40 @@
+.tabs {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+}
+
+/* Same type as the Eyebrow it replaces; the selected tab is one step brighter
+   with a hairline under it. */
+.tab {
+  margin: 0;
+  padding: 4px 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-tab);
+  font-weight: 500;
+  letter-spacing: var(--track-tab);
+  text-transform: uppercase;
+  color: var(--ink-500);
+  border-bottom: 1px solid transparent;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+button.tab:hover {
+  color: var(--ink-300);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--ink-100);
+  border-bottom-color: var(--ink-500);
+}
+
+.tab[data-only="true"] {
+  padding: 0;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-500);
+}
