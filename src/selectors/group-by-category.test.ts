@@ -12,6 +12,7 @@ const project = (id: string, categoryId: string | null): Project => ({
   hostMachine: null,
   links: [],
   notes: null,
+  lifecycle: "active",
   createdAt: 0,
   updatedAt: 0,
   deletedAt: null,

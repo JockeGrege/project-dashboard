@@ -79,7 +79,13 @@ function mkProject(
   extra: Partial<
     Pick<
       Project,
-      "description" | "repoUrl" | "websiteUrl" | "hostMachine" | "links" | "notes"
+      | "description"
+      | "repoUrl"
+      | "websiteUrl"
+      | "hostMachine"
+      | "links"
+      | "notes"
+      | "lifecycle"
     >
   > = {},
 ): Project {
@@ -93,6 +99,7 @@ function mkProject(
     hostMachine: extra.hostMachine ?? null,
     links: extra.links ?? [],
     notes: extra.notes ?? null,
+    lifecycle: extra.lifecycle ?? "active",
     createdAt,
     updatedAt: createdAt,
     deletedAt: null,

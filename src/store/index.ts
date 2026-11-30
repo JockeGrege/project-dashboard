@@ -1,4 +1,4 @@
-export type { Store, StoreSnapshot, StoreStatus } from "./store";
+export type { PurgeResult, Store, StoreSnapshot, StoreStatus } from "./store";
 export { LOADING_SNAPSHOT } from "./store";
 export {
   InMemoryStore,

@@ -48,7 +48,7 @@ export default function SettingsScreen() {
         text: `Purge ${deletedIssueCount}`,
         style: 'destructive',
         onPress: async () => {
-          const removed = await store.purgeDeletedIssues();
+          const { issues: removed } = await store.purgeDeleted();
           ToastAndroid.show(`Purged ${removed} ${removed === 1 ? 'issue' : 'issues'}`, ToastAndroid.SHORT);
         },
       },

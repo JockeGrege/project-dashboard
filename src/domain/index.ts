@@ -2,6 +2,9 @@ export {
   TAGS,
   ISSUE_STATUSES,
   isUnresolved,
+  PROJECT_LIFECYCLES,
+  projectLifecycleSchema,
+  isProjectLifecycle,
   PROJECT_SORTS,
   VIEW_MODES,
   MAX_ATTACHMENTS,
@@ -27,6 +30,7 @@ export {
 export type {
   Tag,
   IssueStatus,
+  ProjectLifecycle,
   ProjectSort,
   ViewMode,
   Project,

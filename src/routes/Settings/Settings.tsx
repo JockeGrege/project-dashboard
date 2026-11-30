@@ -179,7 +179,7 @@ export function Settings() {
           tone="danger"
           onCancel={() => setConfirmPurge(false)}
           onConfirm={async () => {
-            const removed = await store.purgeDeletedIssues();
+            const { issues: removed } = await store.purgeDeleted();
             setConfirmPurge(false);
             toast(`Purged ${removed} ${removed === 1 ? "issue" : "issues"}`);
           }}
