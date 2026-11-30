@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hypomone",
     "slug": "hypomone",
-    "version": "0.4.1",
+    "version": "0.4.2",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hypomone",
@@ -12,7 +12,7 @@
     },
     "android": {
       "package": "com.jockegrege.hypomone",
-      "versionCode": 5,
+      "versionCode": 6,
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#151617",
