@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
+  Keyboard,
   Linking,
   Pressable,
   ScrollView,
@@ -88,6 +89,39 @@ export default function ProjectScreen() {
     }, 150);
     return () => clearTimeout(t);
   }, [target, targetExists, targetIndex]);
+  // Editing an issue in place: the keyboard covered the text box and its
+  // buttons. The app draws behind the keyboard (edge-to-edge), so nothing
+  // shrinks on its own: while the keyboard is up the list gets that much
+  // extra room at the bottom (so even a short project can scroll), and the
+  // edited row is scrolled to sit just above the keyboard.
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  useEffect(() => {
+    if (!editingId || keyboardHeight === 0) return;
+    const index = list.findIndex((i) => i.id === editingId);
+    // One frame for the extra bottom room to apply before scrolling into it.
+    const t = setTimeout(() => {
+      if (index !== -1) {
+        listRef.current?.scrollToIndex({
+          index,
+          viewPosition: 1,
+          viewOffset: -(keyboardHeight + BrandSpace[3]),
+          animated: true,
+        });
+      }
+      setEditingId(null);
+    }, 60);
+    return () => clearTimeout(t);
+  }, [editingId, keyboardHeight, list]);
+
   useEffect(() => {
     if (!flashId) return;
     const t = setTimeout(() => setFlashId(null), 2000);
@@ -242,12 +276,12 @@ export default function ProjectScreen() {
         }}
         keyExtractor={(i) => i.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BrandSpace[6] }]}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BrandSpace[6] + keyboardHeight }]}
         ListHeaderComponent={header}
         renderItem={({ item }) => (
           <View style={[styles.gutter, item.id === flashId && styles.flash]}>
             <View style={styles.gutterInner}>
-              <IssueListRow issue={item} now={now} />
+              <IssueListRow issue={item} now={now} onEditStart={() => setEditingId(item.id)} />
             </View>
           </View>
         )}

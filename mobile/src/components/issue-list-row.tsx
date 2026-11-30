@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Issue } from '@core/domain';
@@ -23,13 +23,31 @@ function previewWords(text: string, count = 7): string {
  * text, tag + time, and the `⋯` actions. `done` strikes the text through;
  * `dismissed` mutes it but never strikes it — the two must stay distinct.
  */
-export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
+export function IssueListRow({
+  issue,
+  now,
+  onEditStart,
+}: {
+  issue: Issue;
+  now: number;
+  /** Editing began: the screen scrolls this row above the keyboard. */
+  onEditStart?: () => void;
+}) {
   const store = useStoreApi();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(issue.text);
   const [menuOpen, setMenuOpen] = useState(false);
   const [lightbox, setLightbox] = useState<number | null>(null);
   const count = issue.attachments.length;
+
+  // autoFocus fires while the actions sheet is still closing, and the focus
+  // (and keyboard) gets lost; focus once the sheet is gone instead.
+  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  useEffect(() => {
+    if (!editing) return;
+    const t = setTimeout(() => inputRef.current?.focus(), 350);
+    return () => clearTimeout(t);
+  }, [editing]);
 
   async function save() {
     const trimmed = draft.trim();
@@ -53,11 +71,11 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
     return (
       <View style={styles.editRow}>
         <TextInput
+          ref={inputRef}
           style={styles.editInput}
           value={draft}
           onChangeText={setDraft}
           multiline
-          autoFocus
           textAlignVertical="top"
           accessibilityLabel="Edit issue text"
           selectionColor={Brand.brass}
@@ -121,6 +139,7 @@ export function IssueListRow({ issue, now }: { issue: Issue; now: number }) {
           onEditText={() => {
             setDraft(issue.text);
             setEditing(true);
+            onEditStart?.();
           }}
           onSetTag={(tag) => void store.setIssueTag(issue.id, tag)}
           onSetStatus={(status) => void store.setIssueStatus(issue.id, status)}
