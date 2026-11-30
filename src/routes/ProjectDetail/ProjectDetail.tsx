@@ -1,15 +1,18 @@
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { IssueStatus, TagFilter } from "@/domain";
 import { ISSUE_STATUSES, TAG_LIST } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import { useToast } from "@/app/toast-context";
-import { filterProjectIssues } from "@/selectors";
+import { useProjectLifecycle } from "@/app/use-project-lifecycle";
+import { deleteProjectBody, filterProjectIssues } from "@/selectors";
 import { ConfirmDialog, ExternalLink, LinkText, MonogramAvatar } from "@/ui";
 import { IssueComposer } from "./IssueComposer";
 import { IssueListRow } from "./IssueListRow";
 import { ProjectMetaEditor } from "./ProjectMetaEditor";
 import { ProjectDetailsPanel } from "./ProjectDetailsPanel";
+import { ProjectMenu } from "./ProjectMenu";
+import { LifecycleBanner } from "./LifecycleBanner";
 import styles from "./ProjectDetail.module.css";
 
 const TAG_FILTERS: ReadonlyArray<{ value: TagFilter; label: string }> = [
@@ -31,6 +34,8 @@ export function ProjectDetail() {
   const { projects, issues } = useStore();
   const store = useStoreApi();
   const toast = useToast();
+  const navigate = useNavigate();
+  const { remove } = useProjectLifecycle();
   const now = Date.now();
 
   const [tag, setTag] = useState<TagFilter>("all");
@@ -39,6 +44,7 @@ export function ProjectDetail() {
   const [showDetails, setShowDetails] = useState(false);
   const [bulkFor, setBulkFor] = useState<"done" | "dismissed" | null>(null);
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const project = projects.find((p) => p.id === id) ?? null;
 
@@ -108,7 +114,10 @@ export function ProjectDetail() {
         >
           {editingMeta ? "close" : "edit meta"}
         </button>
+        <ProjectMenu project={project} onDelete={() => setConfirmDelete(true)} />
       </header>
+
+      <LifecycleBanner project={project} />
 
       {editingMeta ? (
         <ProjectMetaEditor
@@ -202,6 +211,22 @@ export function ProjectDetail() {
               setBulkBusy(false);
               setBulkFor(null);
             }
+          }}
+        />
+      ) : null}
+
+      {confirmDelete ? (
+        <ConfirmDialog
+          title={`Delete “${project.name}”?`}
+          body={deleteProjectBody(issues.filter((i) => i.projectId === project.id).length)}
+          confirmLabel="Delete project"
+          tone="danger"
+          onCancel={() => setConfirmDelete(false)}
+          onConfirm={() => {
+            setConfirmDelete(false);
+            // Leave first: this page would otherwise flash "doesn't exist".
+            navigate("/");
+            void remove([project]);
           }}
         />
       ) : null}

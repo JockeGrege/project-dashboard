@@ -127,8 +127,8 @@ describe("FirestoreStore (emulator)", () => {
     await store.deleteIssue(drop);
     await waitFor(() => snap().issues.length === 1);
 
-    const removed = await store.purgeDeletedIssues();
-    expect(removed).toBe(1);
+    const removed = await store.purgeDeleted();
+    expect(removed).toEqual({ issues: 1, projects: 0 });
     await waitFor(() => snap().settings.lastPurgeAt !== null);
     expect(snap().issues.map((i) => i.id)).toEqual([keep]);
   });
@@ -138,8 +138,56 @@ describe("FirestoreStore (emulator)", () => {
     await store.createIssue({ projectId, text: "a", tag: null });
     await waitFor(() => snap().issues.length === 1);
 
-    await store.deleteProject(projectId);
+    await store.deleteProjects([projectId]);
     await waitFor(() => snap().projects.length === 0 && snap().issues.length === 0);
+    expect(snap().deletedProjectCount).toBe(1);
+  });
+
+  it("round-trips lifecycle, defaulting to active", async () => {
+    const a = await seedProject("a");
+    const b = await seedProject("b");
+    expect(snap().projects.every((p) => p.lifecycle === "active")).toBe(true);
+
+    await store.setProjectLifecycle([a, b], "archived");
+    await waitFor(() => snap().projects.every((p) => p.lifecycle === "archived"));
+    await store.setProjectLifecycle([b], "inactive");
+    await waitFor(() => snap().projects.find((p) => p.id === b)?.lifecycle === "inactive");
+    expect(snap().projects.find((p) => p.id === a)?.lifecycle).toBe("archived");
+  });
+
+  it("undo restores a deleted project with only the issues deleted with it", async () => {
+    const projectId = await seedProject();
+    const earlier = await store.createIssue({ projectId, text: "earlier", tag: null });
+    const kept = await store.createIssue({ projectId, text: "kept", tag: null });
+    await waitFor(() => snap().issues.length === 2);
+    const keptUpdatedAt = snap().issues.find((i) => i.id === kept)!.updatedAt;
+    await store.deleteIssue(earlier);
+    await waitFor(() => snap().issues.length === 1);
+    // Different millisecond from the project delete below.
+    await new Promise((r) => setTimeout(r, 5));
+
+    await store.deleteProjects([projectId]);
+    await waitFor(() => snap().projects.length === 0 && snap().issues.length === 0);
+
+    await store.restoreProjects([projectId]);
+    await waitFor(() => snap().projects.length === 1 && snap().issues.length === 1);
+    expect(snap().issues.map((i) => i.id)).toEqual([kept]);
+    expect(snap().deletedIssueCount).toBe(1);
+    // Not activity: the issue's updatedAt is what it was before the delete.
+    expect(snap().issues[0]!.updatedAt).toBe(keptUpdatedAt);
+  });
+
+  it("purges deleted projects and their issues", async () => {
+    const keep = await seedProject("keep");
+    const drop = await seedProject("drop");
+    await store.createIssue({ projectId: drop, text: "x", tag: null });
+    await waitFor(() => snap().issues.length === 1);
+    await store.deleteProjects([drop]);
+    await waitFor(() => snap().projects.length === 1);
+
+    expect(await store.purgeDeleted()).toEqual({ issues: 1, projects: 1 });
+    await waitFor(() => snap().deletedProjectCount === 0 && snap().deletedIssueCount === 0);
+    expect(snap().projects.map((p) => p.id)).toEqual([keep]);
   });
 
   it("moves a deleted category's projects to Uncategorised", async () => {

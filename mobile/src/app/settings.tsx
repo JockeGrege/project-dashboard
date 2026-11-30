@@ -4,6 +4,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, ToastAndroid
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PROJECT_SORTS, VIEW_MODES, type ProjectSort, type ViewMode } from '@core/domain';
+import { purgeCounts } from '@core/selectors/purge-copy';
 import { relativeTime } from '@core/selectors/relative-time';
 
 import { CategoryManager } from '@/components/category-manager';
@@ -20,7 +21,7 @@ const parseCardsPerPage = (raw: string): number | null => {
 
 /** Native counterpart of the web's Settings screen. Settings are shared by both apps. */
 export default function SettingsScreen() {
-  const { settings, deletedIssueCount } = useStore();
+  const { settings, deletedIssueCount, deletedProjectCount } = useStore();
   const store = useStoreApi();
   const insets = useSafeAreaInsets();
   const [now] = useState(() => Date.now());
@@ -41,18 +42,21 @@ export default function SettingsScreen() {
   };
 
   const confirmPurge = () => {
-    const noun = deletedIssueCount === 1 ? 'issue' : 'issues';
-    Alert.alert(`Permanently remove ${deletedIssueCount} deleted ${noun}?`, "This can't be undone.", [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: `Purge ${deletedIssueCount}`,
-        style: 'destructive',
-        onPress: async () => {
-          const removed = await store.purgeDeletedIssues();
-          ToastAndroid.show(`Purged ${removed} ${removed === 1 ? 'issue' : 'issues'}`, ToastAndroid.SHORT);
+    Alert.alert(
+      `Permanently remove ${purgeCounts(deletedProjectCount, deletedIssueCount)}?`,
+      "Undo won't bring them back after this. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Purge',
+          style: 'destructive',
+          onPress: async () => {
+            const removed = await store.purgeDeleted();
+            ToastAndroid.show(`Purged ${purgeCounts(removed.projects, removed.issues)}`, ToastAndroid.SHORT);
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (
@@ -112,9 +116,10 @@ export default function SettingsScreen() {
         <Section heading="Maintenance">
           <View style={styles.purgeRow}>
             <Text style={styles.body}>
-              Deleted issues: <Text style={styles.strong}>{deletedIssueCount}</Text>
+              Deleted projects: <Text style={styles.strong}>{deletedProjectCount}</Text> · issues:{' '}
+              <Text style={styles.strong}>{deletedIssueCount}</Text>
             </Text>
-            {deletedIssueCount > 0 ? (
+            {deletedIssueCount + deletedProjectCount > 0 ? (
               <Pressable accessibilityRole="button" onPress={confirmPurge} style={styles.purgeBtn}>
                 <Text style={styles.purgeLabel}>Purge</Text>
               </Pressable>
@@ -123,7 +128,7 @@ export default function SettingsScreen() {
           <Text style={styles.hint}>
             {settings.lastPurgeAt
               ? `Last purged ${relativeTime(settings.lastPurgeAt, now)} ago.`
-              : 'Never purged. Soft-deleted issues stay as hidden tombstones until you clear them here.'}
+              : 'Never purged. Deleted projects and issues stay as hidden tombstones until you clear them here.'}
           </Text>
         </Section>
       </ScrollView>

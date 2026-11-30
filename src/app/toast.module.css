@@ -16,6 +16,33 @@
     opacity var(--dur-mid) var(--ease-out),
     transform var(--dur-mid) var(--ease-out);
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  max-width: calc(100vw - 32px);
+}
+
+/* A toast with a button has to be clickable, and only while it's showing. */
+.toast[data-action="true"][data-visible="true"] {
+  pointer-events: auto;
+  padding-right: 6px;
+}
+
+.action {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-tab);
+  letter-spacing: var(--track-tab);
+  text-transform: uppercase;
+  color: var(--ink-100);
+  padding: 5px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.action:hover {
+  border-color: var(--ink-500);
 }
 
 .toast[data-visible="true"] {
@@ -27,5 +54,12 @@
   .toast {
     transition: opacity var(--dur-mid) linear;
     transform: translateX(-50%);
+  }
+}
+
+/* Phones: sit above the floating Add button (AppShell .fab), not on it. */
+@media (max-width: 620px) {
+  .toast {
+    bottom: calc(var(--sp-6) + 8px + 48px + var(--sp-3) + env(safe-area-inset-bottom));
   }
 }

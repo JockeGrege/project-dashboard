@@ -355,3 +355,152 @@ test("mark an issue ongoing: orange row, ◐ mark, still in the feed, back to op
   await page.getByRole("menuitem", { name: "Back to open" }).click();
   await expect(page.locator("[data-ongoing]")).toHaveCount(0);
 });
+
+test("pause, archive, restore and delete a project, with undo", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const coreCard = board.getByRole("link", { name: /\bcore\b/ });
+  await coreCard.click();
+
+  // Deactivate: banner on the page, dimmed + labelled card on the board.
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Deactivate" }).click();
+  await expect(page.getByText("Deactivated core")).toBeVisible();
+  await expect(page.getByText("Dimmed and sorted last on the board.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  // Sorted last, so with 6 cards a page it has moved to page 2.
+  await expect(coreCard).toHaveCount(0);
+  await page.getByRole("button", { name: /next/i }).click();
+  await expect(coreCard).toHaveAttribute("data-inactive", "true");
+  await expect(coreCard).toContainText("inactive");
+
+  // Archive: off the board, still in search (marked), Restore from the banner.
+  await coreCard.click();
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  await expect(coreCard).toHaveCount(0);
+  await page.locator("body").press("Meta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: /core.*archived project/ }).click();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText("Restored core")).toBeVisible();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  await expect(coreCard).toBeVisible();
+  await expect(coreCard).not.toHaveAttribute("data-inactive", "true");
+
+  // Delete: confirm, land on the board, Undo brings it back.
+  await coreCard.click();
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete project…" }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(coreCard).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(coreCard).toBeVisible();
+});
+
+test("right-click a card for project actions, without opening it", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const card = board.getByRole("link", { name: /\bmixer\b/ });
+
+  // Escape closes it and nothing changes.
+  await card.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "mixer actions" });
+  await expect(menu.getByRole("menuitem", { name: "Deactivate" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/$/);
+
+  // Delete from the board: confirm, gone, Undo brings it back.
+  await card.click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Delete project…" }).click();
+  await expect(page.getByText("Delete “mixer”?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(card).toBeVisible();
+});
+
+test("archived projects live under a quiet Archived tab on the board", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const card = board.getByRole("link", { name: /\bmixer\b/ });
+
+  // No tab until something is archived.
+  await expect(page.getByRole("tab", { name: /archived/i })).toHaveCount(0);
+
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await expect(card).toHaveCount(0);
+
+  const tab = page.getByRole("tab", { name: "archived 1" });
+  await tab.click();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  await expect(card).toBeVisible();
+  // Sort and view controls belong to the board, not the archive.
+  await expect(page.getByRole("group", { name: "Project view" })).toBeHidden();
+
+  // Restore the last one: the tab goes away and the board is back.
+  await card.click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Restore" }).click();
+  await expect(page.getByRole("tab", { name: /archived/i })).toHaveCount(0);
+  await expect(card).toBeVisible();
+});
+
+test("select several projects and act on them together, with undo", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.getByRole("region", { name: "Projects" });
+  await page.getByRole("button", { name: "select", exact: true }).click();
+
+  // Cards toggle instead of opening; the new-project tile steps aside.
+  const core = board.getByRole("button", { name: /\bcore\b/ });
+  const notes = board.getByRole("button", { name: /\bnotes\b/ });
+  await core.click();
+  await notes.click();
+  await expect(core).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole("link", { name: /new project/i }).first()).toBeVisible(); // header link stays
+  const bar = page.getByRole("toolbar", { name: "Selected projects" });
+  await expect(bar).toContainText("2 selected");
+
+  // Archive both: gone from the board, one Undo brings both back.
+  await bar.getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByText("Archived 2 projects")).toBeVisible();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toBeVisible();
+  await expect(board.getByRole("link", { name: /\bnotes\b/ })).toBeVisible();
+
+  // Select all counts every board project (all pages), delete asks first.
+  await page.getByRole("button", { name: "select", exact: true }).click();
+  await bar.getByRole("button", { name: /^Select all \d+$/ }).click();
+  await expect(bar).toContainText("8 selected");
+  await bar.getByRole("button", { name: "Delete…" }).click();
+  await expect(page.getByText("Delete 8 projects?")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  // Escape leaves select mode; cards are links again.
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toBeVisible();
+});
+
+test("purge in Settings removes deleted projects for good", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.getByRole("region", { name: "Projects" });
+  await board.getByRole("link", { name: /\bcore\b/ }).click({ button: "right" });
+  await page.getByRole("menuitem", { name: "Delete project…" }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toHaveCount(0);
+
+  // In-app navigation: a reload would reset the in-memory demo data.
+  await page.getByRole("link", { name: "Settings" }).click();
+  // core has 4 issues in the fixtures; nothing else was deleted.
+  await expect(page.getByText(/Deleted projects:\s*1\s*· issues:\s*4/)).toBeVisible();
+  await page.getByRole("button", { name: "Purge" }).click();
+  await expect(page.getByText("Permanently remove 1 project and 4 issues?")).toBeVisible();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Purge" }).click();
+  await expect(page.getByText("Purged 1 project and 4 issues")).toBeVisible();
+  await expect(page.getByText(/Deleted projects:\s*0\s*· issues:\s*0/)).toBeVisible();
+});

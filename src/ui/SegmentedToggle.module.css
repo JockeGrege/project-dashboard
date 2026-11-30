@@ -27,3 +27,16 @@
   color: var(--ink-100);
   background: var(--vault-600);
 }
+
+/* Phones: a little narrower, so view · sort · select share one line. */
+@media (max-width: 620px) {
+  .segment {
+    padding: 5px 9px;
+  }
+}
+
+@media (max-width: 380px) {
+  .segment {
+    padding: 5px 7px;
+  }
+}

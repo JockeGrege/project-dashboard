@@ -12,6 +12,7 @@ const project = (id: string, name: string): Project => ({
   hostMachine: null,
   links: [],
   notes: null,
+  lifecycle: "active",
   createdAt: 0,
   updatedAt: 0,
   deletedAt: null,
@@ -71,5 +72,15 @@ describe("search", () => {
   it("sorts issue hits newest-first", () => {
     const hits = search("e", projects, issues).issues.map((r) => r.issue.id);
     expect(hits).toEqual(["i3", "i2", "i1"]);
+  });
+
+  it("still finds archived projects and their issues, archived project hits last", () => {
+    const list = [
+      { ...project("p1", "sync-old"), lifecycle: "archived" as const },
+      project("p2", "sync-engine"),
+    ];
+    const result = search("sync", list, [issue("i1", "p1", "sync later", 100)]);
+    expect(result.projects.map((p) => p.id)).toEqual(["p2", "p1"]);
+    expect(result.issues.map((r) => r.issue.id)).toEqual(["i1"]);
   });
 });

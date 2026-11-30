@@ -13,6 +13,7 @@ export { SortMenu } from "./SortMenu";
 export { Switch } from "./Switch";
 export { Eyebrow } from "./Eyebrow";
 export { Popover } from "./Popover";
+export { ContextMenu } from "./ContextMenu";
 export { MenuItem, MenuSeparator, MenuLabel } from "./MenuItem";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Modal } from "./Modal";

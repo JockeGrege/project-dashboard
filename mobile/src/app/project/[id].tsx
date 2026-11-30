@@ -19,11 +19,14 @@ import { monogram } from '@core/selectors/monogram';
 
 import { IssueComposer } from '@/components/issue-composer';
 import { IssueListRow } from '@/components/issue-list-row';
+import { LifecycleBanner } from '@/components/lifecycle-banner';
 import { LinkText } from '@/components/link-text';
+import { confirmDeleteProjects, ProjectActionsSheet } from '@/components/project-actions-sheet';
 import { ProjectDetailsPanel } from '@/components/project-details-panel';
 import { STAMP_WIDTH } from '@/components/status-stamp';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 import { useStore, useStoreApi } from '@/data/store-provider';
+import { useProjectLifecycle } from '@/data/use-project-lifecycle';
 
 const TAG_FILTERS: readonly { value: TagFilter; label: string }[] = [
   { value: 'all', label: 'all' },
@@ -51,6 +54,8 @@ export default function ProjectScreen() {
   const [status, setStatus] = useState<IssueStatus | 'all'>('all');
   const [bulkBusy, setBulkBusy] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [showActions, setShowActions] = useState(false);
+  const { move, remove } = useProjectLifecycle();
 
   const project = projects.find((p) => p.id === id) ?? null;
   const list = useMemo(() => filterProjectIssues(issues, id, { tag, status }), [issues, id, tag, status]);
@@ -96,6 +101,16 @@ export default function ProjectScreen() {
     );
   }
 
+  function confirmDelete() {
+    if (!project) return;
+    const target = project;
+    confirmDeleteProjects([target], issues.filter((i) => i.projectId === target.id).length, () => {
+      // Leave first: this screen would otherwise flash "doesn't exist".
+      router.back();
+      void remove([target]);
+    });
+  }
+
   const header = (
     <View style={styles.headerBlock}>
       <Pressable accessibilityRole="button" onPress={() => router.back()} hitSlop={8} style={styles.backBtn}>
@@ -134,9 +149,8 @@ export default function ProjectScreen() {
             style={styles.detailsToggle}>
             <Text style={styles.detailsLabel}>{showDetails ? '▾' : '▸'} More details</Text>
           </Pressable>
-        ) : (
-          <View />
-        )}
+        ) : null}
+        <View style={styles.spacer} />
         <Pressable
           accessibilityRole="button"
           onPress={() => router.push({ pathname: '/edit/[id]', params: { id: project.id } })}
@@ -144,8 +158,18 @@ export default function ProjectScreen() {
           style={styles.editMeta}>
           <Text style={styles.editMetaLabel}>edit meta</Text>
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Project actions"
+          onPress={() => setShowActions(true)}
+          hitSlop={6}
+          style={styles.moreBtn}>
+          <Text style={styles.moreLabel}>⋯</Text>
+        </Pressable>
       </View>
       {hasDetails && showDetails ? <ProjectDetailsPanel project={project} /> : null}
+
+      <LifecycleBanner project={project} onMove={(a) => void move([project], a)} />
 
       <View style={styles.filters}>
         <FilterRow label="tag" options={TAG_FILTERS} value={tag} onChange={setTag} />
@@ -191,6 +215,14 @@ export default function ProjectScreen() {
           </Text>
         }
       />
+      {showActions ? (
+        <ProjectActionsSheet
+          project={project}
+          onClose={() => setShowActions(false)}
+          onMove={(a) => void move([project], a)}
+          onDelete={confirmDelete}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -279,7 +311,18 @@ const styles = StyleSheet.create({
   link: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300, textDecorationLine: 'underline' },
   hostChip: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
   metaEmpty: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink500 },
-  detailsBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: -BrandSpace[2] },
+  detailsBar: { flexDirection: 'row', alignItems: 'center', gap: BrandSpace[2], marginTop: -BrandSpace[2] },
+  spacer: { flex: 1 },
+  moreBtn: {
+    minWidth: 40,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: Brand.rule,
+    borderRadius: BrandRadius.sm,
+  },
+  moreLabel: { fontSize: 16, lineHeight: 18, color: Brand.ink300 },
   detailsToggle: { minHeight: 36, justifyContent: 'center' },
   detailsLabel: { fontFamily: BrandFont.mono, fontSize: 13, color: Brand.ink300 },
   editMeta: {

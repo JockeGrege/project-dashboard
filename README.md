@@ -59,6 +59,17 @@ inline editor shows a live character count that turns red and blocks Save if you
 go over. Edit all of it (name, category, repo / website URL, host machine, links,
 notes) from the meta editor on the project screen.
 
+## Project lifecycle
+
+Projects can be paused, put away or deleted, on the web and Android alike:
+
+- **Deactivate** — dimmed and sorted last on the board; its issues stay in the feed.
+- **Archive** — off the board and the feed, kept under the board's *archived* tab and in search.
+- **Delete** — asks first, then offers Undo; it waits in Settings until you **Purge**.
+
+Find the actions in a project's ⋯ menu, by right-clicking a card (web) or
+long-pressing a tile (Android), or tick several with **select** on the board.
+
 ## Image attachments
 
 Paste a screenshot straight into either issue composer (Cmd/Ctrl+V) — or drag an

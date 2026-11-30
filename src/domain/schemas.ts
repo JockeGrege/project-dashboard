@@ -33,7 +33,23 @@ export type IssueStatus = z.infer<typeof issueStatusSchema>;
 export const isUnresolved = (status: IssueStatus): boolean =>
   status === "open" || status === "ongoing";
 
-export const PROJECT_SORTS = ["name", "added", "activity"] as const;
+/**
+ * Where a project is in its life. One field rather than two flags, so a project
+ * can't be both paused and put away.
+ *  - `active`   — on the board as normal.
+ *  - `inactive` — paused: still on the board, dimmed and sorted last; its
+ *                 issues stay in the feed and search.
+ *  - `archived` — put away: off the board and the feed, listed under Archived,
+ *                 still findable in search. Restoring makes it active again.
+ * Deleting is separate (`deletedAt`), not a lifecycle value.
+ */
+export const PROJECT_LIFECYCLES = ["active", "inactive", "archived"] as const;
+export const projectLifecycleSchema = z.enum(PROJECT_LIFECYCLES);
+export type ProjectLifecycle = z.infer<typeof projectLifecycleSchema>;
+export const isProjectLifecycle = (v: unknown): v is ProjectLifecycle =>
+  typeof v === "string" && (PROJECT_LIFECYCLES as readonly string[]).includes(v);
+
+export const PROJECT_SORTS =["name", "added", "activity"] as const;
 export const projectSortSchema = z.enum(PROJECT_SORTS);
 export type ProjectSort = z.infer<typeof projectSortSchema>;
 
@@ -79,6 +95,8 @@ export const projectSchema = z.object({
   links: z.array(projectLinkSchema).max(40),
   /** Long-form Markdown: a maintenance guide, setup notes, gotchas. */
   notes: z.string().max(MAX_NOTES_LENGTH).nullable(),
+  /** Absent on every project created before v0.4.0, hence the default. */
+  lifecycle: projectLifecycleSchema.default("active"),
   createdAt: epochMillis,
   updatedAt: epochMillis,
   deletedAt: epochMillis.nullable(),

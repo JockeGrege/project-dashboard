@@ -12,6 +12,7 @@ const project = (id: string, name: string): Project => ({
   hostMachine: null,
   links: [],
   notes: null,
+  lifecycle: "active",
   createdAt: 0,
   updatedAt: 0,
   deletedAt: null,
@@ -79,5 +80,14 @@ describe("projectsByRecentUse", () => {
     const input = [charlie, alpha];
     projectsByRecentUse(input, [issue("1", "a", 1)]);
     expect(input).toEqual([charlie, alpha]);
+  });
+
+  it("leaves archived projects out of the picker", () => {
+    const archived = { ...bravo, lifecycle: "archived" as const };
+    const paused = { ...charlie, lifecycle: "inactive" as const };
+    expect(names(projectsByRecentUse([alpha, archived, paused], []))).toEqual([
+      "alpha",
+      "charlie",
+    ]);
   });
 });

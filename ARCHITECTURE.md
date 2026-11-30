@@ -103,12 +103,14 @@ interface Store {
   setIssueTag(id: string, tag: Tag | null): Promise<void>
   setIssueStatus(id: string, status: IssueStatus): Promise<void>   // owns resolved_at
   deleteIssue(id: string): Promise<void>                           // soft
-  purgeDeletedIssues(): Promise<number>                            // the only hard delete
+  purgeDeleted(): Promise<{ issues: number; projects: number }>    // the only hard delete
 
-  // projects
+  // projects (the lifecycle calls take several ids: select mode)
   createProject(input: NewProject): Promise<string>
   updateProject(id: string, patch: ProjectPatch): Promise<void>
-  deleteProject(id: string): Promise<void>                         // soft
+  setProjectLifecycle(ids: string[], lifecycle: 'active' | 'inactive' | 'archived'): Promise<void>
+  deleteProjects(ids: string[]): Promise<void>   // soft; tombstones their live issues with the same stamp
+  restoreProjects(ids: string[]): Promise<void>  // Undo: brings back exactly the issues deleted with them
 
   // categories
   createCategory(input: { name: string; colour: string }): Promise<string>
@@ -172,6 +174,13 @@ filterProjectIssues(issues, { tag, status }): Issue[]
 
 search(query, projects, issues): { projects: Project[]; issues: FeedRow[] }
   // substring match on project name AND issue text; an issue hit carries its project.
+
+boardProjects(projects, issues, mode, now): Project[]
+  // the grid: archived left out; inactive sorted last in every mode (sortProjects).
+archivedProjects(projects): Project[]          // the Archived tab, A→Z
+lifecycleActions(lifecycle) / bulkLifecycleActions(selected)
+  // menu order and wording for one project / a selection; shared by both apps.
+purgeCounts(projects, issues): string          // "2 projects and 5 issues"
 
 monogram(name: string): string        // 1–2 chars, derived, never stored
 relativeTime(epochMs: number, now: number): string   // "2h", "3d", "1w"
@@ -259,7 +268,8 @@ Pages project path (or `base: '/'` for a custom domain / user-site repo).
 | Firestore cache config runs before first access | `firebase/init.ts` is the sole importer of app init; all access via `getDb()`. |
 | Nothing above `store/` imports `firebase/firestore` | Lint rule (`no-restricted-imports`) on `routes/`, `selectors/`, `ui/`. |
 | `resolved_at` changes in exactly one function | Only `setIssueStatus` writes it; reviewed + unit-tested. |
-| Hard delete happens in exactly one function | Only `purgeDeletedIssues`; everything else sets `deleted_at`. |
+| Hard delete happens in exactly one function | Only `purgeDeleted` (issues and projects); everything else sets `deleted_at`. |
+| Deleting isn't activity | Cascaded deletes/restores touch only `deleted_at`, never an issue's `updated_at`, so Undo can't reorder the "last activity" board. |
 | Selectors are pure | No `Date`/`Math.random`/I/O imports in `selectors/` (lint); `now` is a parameter. |
 | Tag vocabulary is closed | `Tag` union + `TAG_META`; no string tags anywhere else. |
 | Data belongs to one UID | `firestore.rules` pins every read/write to `VITE_ALLOWED_UID`; `firebase/auth.ts` re-checks on sign-in. |
@@ -507,6 +517,22 @@ uses `FakeImageUploader` (local preview only, nothing uploaded), which is the
   resolver honours the same way TypeScript does — so never create
   `mobile/src/{domain,store,selectors,uploads}`.
 
-Covered by **143 unit tests** + **13 emulator tests** (10 `FirestoreStore` integration,
-3 rules) + **10 Playwright smoke tests**. `tsc`, `eslint` (architectural fences
+- **Project lifecycle (v0.4.0)** — projects have one `lifecycle` field:
+  `active`, `inactive` (dimmed, dashed, labelled, sorted last; issues stay in
+  the feed) or `archived` (off the board and the feed, listed under the
+  board's quiet "archived N" tab, still in search). Missing or unknown values
+  read as `active`, so pre-0.4 docs need no migration and the rules need no
+  change. Deleting is separate: `deleteProjects` soft-deletes projects and
+  their live issues with one shared stamp, so the Undo toast/snackbar
+  (`restoreProjects`) brings back exactly those; `purgeDeleted` removes
+  project tombstones too. Actions live in the project page's ⋯ menu, a
+  right-click menu on web cards / long-press on Android tiles, and select
+  mode on the board (tick several, act once). Wording and menu order come
+  from shared selectors (`lifecycleActions`, `bulkLifecycleActions`,
+  `deleteProjectTitle`/`deleteProjectBody`, `purgeCounts`); each app has a
+  `useProjectLifecycle` hook that pairs every move/delete with Undo. Batched
+  writes are chunked at 400 (Firestore's limit is 500).
+
+Covered by **224 unit tests** + **16 emulator tests** (13 `FirestoreStore` integration,
+3 rules) + **20 Playwright smoke tests**. `tsc`, `eslint` (architectural fences
 included), and `vite build` are clean.

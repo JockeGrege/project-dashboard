@@ -12,11 +12,12 @@ import {
   type NewIssueInput,
   type NewProjectInput,
   type Project,
+  type ProjectLifecycle,
   type ProjectPatch,
   type Settings,
   type Tag,
 } from "@/domain";
-import type { Store, StoreSnapshot } from "./store";
+import type { PurgeResult, Store, StoreSnapshot } from "./store";
 import { normaliseText, sanitizeLinks } from "./project-links";
 import { sanitizeImageUrls } from "./attachments";
 
@@ -120,6 +121,10 @@ export class InMemoryStore implements Store {
         (n, i) => (i.deletedAt !== null ? n + 1 : n),
         0,
       ),
+      deletedProjectCount: this.projects.reduce(
+        (n, p) => (p.deletedAt !== null ? n + 1 : n),
+        0,
+      ),
       status: "ready",
     };
   }
@@ -218,14 +223,18 @@ export class InMemoryStore implements Store {
     await this.delay();
   };
 
-  purgeDeletedIssues = async (): Promise<number> => {
-    const before = this.issues.length;
+  purgeDeleted = async (): Promise<PurgeResult> => {
+    const issuesBefore = this.issues.length;
+    const projectsBefore = this.projects.length;
     this.issues = this.issues.filter((i) => i.deletedAt === null);
-    const removed = before - this.issues.length;
+    this.projects = this.projects.filter((p) => p.deletedAt === null);
     this.settings = { ...this.settings, lastPurgeAt: this.clock() };
     this.commit();
     await this.delay();
-    return removed;
+    return {
+      issues: issuesBefore - this.issues.length,
+      projects: projectsBefore - this.projects.length,
+    };
   };
 
   // ---- projects ----
@@ -243,6 +252,7 @@ export class InMemoryStore implements Store {
       hostMachine: input.hostMachine?.trim() ? input.hostMachine.trim() : null,
       links: [],
       notes: null,
+      lifecycle: "active",
       createdAt: ts,
       updatedAt: ts,
       deletedAt: null,
@@ -305,16 +315,62 @@ export class InMemoryStore implements Store {
     await this.delay();
   };
 
-  deleteProject = async (id: string): Promise<void> => {
-    const project = this.projectOrThrow(id);
+  setProjectLifecycle = async (
+    ids: readonly string[],
+    lifecycle: ProjectLifecycle,
+  ): Promise<void> => {
     const ts = this.clock();
-    project.deletedAt = ts;
-    project.updatedAt = ts;
-    // Cascade: tombstone the project's issues so they leave the feed too.
+    const wanted = new Set(ids);
+    for (const project of this.projects) {
+      if (wanted.has(project.id) && project.deletedAt === null) {
+        project.lifecycle = lifecycle;
+        project.updatedAt = ts;
+      }
+    }
+    this.commit();
+    await this.delay();
+  };
+
+  deleteProjects = async (ids: readonly string[]): Promise<void> => {
+    const ts = this.clock();
+    const wanted = new Set(ids);
+    const deleted = new Set<string>();
+    for (const project of this.projects) {
+      if (wanted.has(project.id) && project.deletedAt === null) {
+        project.deletedAt = ts;
+        project.updatedAt = ts;
+        deleted.add(project.id);
+      }
+    }
+    // Cascade: tombstone the projects' issues so they leave the feed too, with
+    // the same stamp so a restore can tell them from earlier deletions.
+    // `updatedAt` is left alone: "last activity" sorting reads it, and deleting
+    // (or undoing that) isn't work on the issue.
     for (const issue of this.issues) {
-      if (issue.projectId === id && issue.deletedAt === null) {
+      if (deleted.has(issue.projectId) && issue.deletedAt === null) {
         issue.deletedAt = ts;
-        issue.updatedAt = ts;
+      }
+    }
+    this.commit();
+    await this.delay();
+  };
+
+  restoreProjects = async (ids: readonly string[]): Promise<void> => {
+    const ts = this.clock();
+    const wanted = new Set(ids);
+    // project id -> the stamp its delete used
+    const stamps = new Map<string, number>();
+    for (const project of this.projects) {
+      if (wanted.has(project.id) && project.deletedAt !== null) {
+        stamps.set(project.id, project.deletedAt);
+        project.deletedAt = null;
+        project.updatedAt = ts;
+      }
+    }
+    for (const issue of this.issues) {
+      const stamp = stamps.get(issue.projectId);
+      if (stamp !== undefined && issue.deletedAt === stamp) {
+        issue.deletedAt = null;
       }
     }
     this.commit();

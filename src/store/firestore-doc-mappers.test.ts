@@ -52,6 +52,14 @@ describe("firestore doc mappers", () => {
     expect(issue).toMatchObject({ createdAt: 5, updatedAt: 6, deletedAt: 7, tag: null });
   });
 
+  it("reads lifecycle, treating a missing or unknown value as active", () => {
+    const base = { name: "x", created_at: ts(1), updated_at: ts(1), deleted_at: null };
+    expect(toProject(snap("old", base))?.lifecycle).toBe("active");
+    expect(toProject(snap("a", { ...base, lifecycle: "archived" }))?.lifecycle).toBe("archived");
+    expect(toProject(snap("i", { ...base, lifecycle: "inactive" }))?.lifecycle).toBe("inactive");
+    expect(toProject(snap("f", { ...base, lifecycle: "frozen" }))?.lifecycle).toBe("active");
+  });
+
   it("skips malformed documents instead of throwing", () => {
     expect(toIssue(snap("bad", { text: "no project id or status" }))).toBeNull();
   });

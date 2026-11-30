@@ -1,14 +1,26 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import type { ProjectSort, ViewMode } from "@/domain";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from "react";
+import type { Project, ProjectSort, ViewMode } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import {
   groupByCategory,
   paginate,
   recentOpenIssues,
   issueTimeLabel,
-  sortProjects,
+  boardProjects,
+  archivedProjects,
+  bulkLifecycleActions,
+  deleteProjectBody,
+  deleteProjectTitle,
 } from "@/selectors";
+import { useProjectLifecycle } from "@/app/use-project-lifecycle";
 import {
+  ConfirmDialog,
   Eyebrow,
   IssueRow,
   NewProjectTile,
@@ -18,6 +30,9 @@ import {
   SortMenu,
   Switch,
 } from "@/ui";
+import { ProjectContextMenu } from "./ProjectContextMenu";
+import { BoardTabs, type BoardTab } from "./BoardTabs";
+import { SelectBar } from "./SelectBar";
 import styles from "./Dashboard.module.css";
 
 const VIEW_SEGMENTS: ReadonlyArray<{ value: ViewMode; label: string }> = [
@@ -32,6 +47,32 @@ export function Dashboard() {
 
   const [page, setPage] = useState(1);
   const [showResolved, setShowResolved] = useState(false);
+  const [menu, setMenu] = useState<{
+    project: Project;
+    x: number;
+    y: number;
+  } | null>(null);
+  const [toDelete, setToDelete] = useState<readonly Project[] | null>(null);
+  const { move, remove } = useProjectLifecycle();
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
+    new Set(),
+  );
+
+  const selectProps = (p: Project) =>
+    selecting
+      ? { onSelect: () => toggle(p.id), selected: selectedIds.has(p.id) }
+      : {};
+
+  const openMenu = (project: Project) => (e: MouseEvent<HTMLAnchorElement>) => {
+    // The context-menu key reports (0, 0): open under the card instead.
+    if (e.clientX === 0 && e.clientY === 0) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setMenu({ project, x: r.left + 12, y: r.top + r.height / 2 });
+    } else {
+      setMenu({ project, x: e.clientX, y: e.clientY });
+    }
+  };
 
   const accentByCategory = useMemo(
     () => new Map(categories.map((c) => [c.id, c.colour])),
@@ -39,9 +80,43 @@ export function Dashboard() {
   );
 
   const ordered = useMemo(
-    () => sortProjects(projects, issues, settings.sortOrder, now),
+    () => boardProjects(projects, issues, settings.sortOrder, now),
     [projects, issues, settings.sortOrder, now],
   );
+
+  const archived = useMemo(() => archivedProjects(projects), [projects]);
+  const [tabPick, setTabPick] = useState<BoardTab>("board");
+  // With nothing archived (the last one restored) there's only the board.
+  const tab: BoardTab = archived.length > 0 ? tabPick : "board";
+  const changeTab = (next: BoardTab) => {
+    setTabPick(next);
+    setSelectedIds(new Set());
+  };
+
+  // Select mode works on the current tab: every board project (all pages) or
+  // every archived one. Ids that vanish (deleted elsewhere) just drop out.
+  const pool = tab === "archived" ? archived : ordered;
+  const selected = pool.filter((p) => selectedIds.has(p.id));
+  const toggle = (id: string) =>
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelectedIds(new Set());
+  };
+
+  // Escape leaves select mode (unless the delete confirm is up: it owns Escape).
+  useEffect(() => {
+    if (!selecting || toDelete) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") stopSelecting();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [selecting, toDelete]);
 
   const feed = useMemo(
     () => recentOpenIssues(issues, projects, { includeResolved: showResolved }),
@@ -76,24 +151,98 @@ export function Dashboard() {
 
   return (
     <div className={styles.page}>
-      <section className={styles.projects}>
-        <header className={styles.sectionHead}>
-          <Eyebrow>projects</Eyebrow>
-          <div className={styles.controls}>
-            <SegmentedToggle
-              segments={VIEW_SEGMENTS}
-              value={settings.viewMode}
-              onChange={setView}
-              label="Project view"
+      <section className={styles.projects} aria-label="Projects">
+        {selecting ? (
+          <header className={styles.sectionHead} data-sticky="true">
+            <SelectBar
+              count={selected.length}
+              total={pool.length}
+              onSelectAll={() => setSelectedIds(new Set(pool.map((p) => p.id)))}
+              onClear={() => setSelectedIds(new Set())}
+              actions={bulkLifecycleActions(
+                // Nothing picked yet: show what this tab offers, disabled.
+                selected.length > 0
+                  ? selected
+                  : [{ lifecycle: tab === "archived" ? "archived" : "active" }],
+              )}
+              onMove={(a) => {
+                void move(selected, a);
+                stopSelecting();
+              }}
+              onDelete={() => setToDelete(selected)}
+              onDone={stopSelecting}
             />
-            <SortMenu value={settings.sortOrder} onChange={setSort} />
-          </div>
-        </header>
+          </header>
+        ) : (
+          <header className={styles.sectionHead}>
+            <BoardTabs
+              value={tab}
+              onChange={changeTab}
+              archivedCount={archived.length}
+            />
+            <div className={styles.controls}>
+              {/* View and sort belong to the board: on the Archived tab they're
+                  hidden and inert but keep their space, so nothing jumps. */}
+              <div
+                className={styles.boardControls}
+                data-hidden={tab === "archived" || undefined}
+                inert={tab === "archived"}
+              >
+                <SegmentedToggle
+                  segments={VIEW_SEGMENTS}
+                  value={settings.viewMode}
+                  onChange={setView}
+                  label="Project view"
+                />
+                <SortMenu value={settings.sortOrder} onChange={setSort} />
+              </div>
+              {pool.length > 0 ? (
+                <button
+                  type="button"
+                  className={styles.selectBtn}
+                  onClick={() => setSelecting(true)}
+                >
+                  select
+                </button>
+              ) : null}
+            </div>
+          </header>
+        )}
 
-        {projects.length === 0 ? (
+        {tab === "archived" ? (
+          <div className={styles.archived}>
+            <p className={styles.archivedNote}>
+              Off the board and the feed, data kept.{" "}
+              <span className={styles.pointerFine}>Right-click</span>
+              <span className={styles.pointerCoarse}>Long-press</span> a project
+              to restore or delete it.
+            </p>
+            <div className={styles.grid}>
+              {archived.map((p, i) => (
+                <ProjectCard
+                  key={p.id}
+                  name={p.name}
+                  to={`/project/${p.id}`}
+                  index={i}
+                  accent={
+                    p.categoryId
+                      ? (accentByCategory.get(p.categoryId) ?? null)
+                      : null
+                  }
+                  repoHost={hostLabel(p.repoUrl)}
+                  hostMachine={p.hostMachine}
+                  onContextMenu={openMenu(p)}
+                  {...selectProps(p)}
+                />
+              ))}
+            </div>
+          </div>
+        ) : ordered.length === 0 ? (
           <div className={styles.emptyProjects}>
             <p className={styles.empty}>
-              No projects yet. Create one to start filing ideas.
+              {archived.length > 0
+                ? "Every project is archived. Restore one from the Archived tab, or start a new one."
+                : "No projects yet. Create one to start filing ideas."}
             </p>
             <div className={styles.grid}>
               <NewProjectTile />
@@ -102,7 +251,7 @@ export function Dashboard() {
         ) : flat ? (
           <>
             <div className={styles.grid}>
-              <NewProjectTile />
+              {selecting ? null : <NewProjectTile />}
               {slice.map((p, i) => (
                 <ProjectCard
                   key={p.id}
@@ -110,9 +259,12 @@ export function Dashboard() {
                   to={`/project/${p.id}`}
                   index={i}
                   transitionName={`card-${p.id}`}
+                  inactive={p.lifecycle === "inactive"}
+                  onContextMenu={openMenu(p)}
+                  {...selectProps(p)}
                   accent={
                     p.categoryId
-                      ? accentByCategory.get(p.categoryId) ?? null
+                      ? (accentByCategory.get(p.categoryId) ?? null)
                       : null
                   }
                   repoHost={hostLabel(p.repoUrl)}
@@ -132,9 +284,11 @@ export function Dashboard() {
           </>
         ) : (
           <div className={styles.bays}>
-            <div className={styles.newTileRow}>
-              <NewProjectTile />
-            </div>
+            {selecting ? null : (
+              <div className={styles.newTileRow}>
+                <NewProjectTile />
+              </div>
+            )}
             {groups.map((group) => (
               <section
                 key={group.key}
@@ -154,6 +308,9 @@ export function Dashboard() {
                         to={`/project/${p.id}`}
                         index={i}
                         transitionName={`card-${p.id}`}
+                        inactive={p.lifecycle === "inactive"}
+                        onContextMenu={openMenu(p)}
+                        {...selectProps(p)}
                         repoHost={hostLabel(p.repoUrl)}
                         hostMachine={p.hostMachine}
                       />
@@ -202,6 +359,40 @@ export function Dashboard() {
           </ul>
         )}
       </section>
+
+      {menu ? (
+        <ProjectContextMenu
+          project={menu.project}
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          onDelete={(project) => setToDelete([project])}
+        />
+      ) : null}
+
+      {toDelete ? (
+        <ConfirmDialog
+          title={deleteProjectTitle(toDelete)}
+          body={deleteProjectBody(
+            issues.filter((i) => toDelete.some((p) => p.id === i.projectId))
+              .length,
+            toDelete.length,
+          )}
+          confirmLabel={
+            toDelete.length === 1
+              ? "Delete project"
+              : `Delete ${toDelete.length}`
+          }
+          tone="danger"
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            const targets = toDelete;
+            setToDelete(null);
+            if (selecting) stopSelecting();
+            void remove(targets);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

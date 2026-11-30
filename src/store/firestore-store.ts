@@ -12,12 +12,18 @@ import {
   type NewIssueInput,
   type NewProjectInput,
   type Project,
+  type ProjectLifecycle,
   type ProjectPatch,
   type Settings,
   type Tag,
 } from "@/domain";
-import type { Store, StoreSnapshot, StoreStatus } from "./store";
-import type { FirestoreDb, FirestoreSdk, WriteData } from "./firestore-sdk";
+import type { PurgeResult, Store, StoreSnapshot, StoreStatus } from "./store";
+import type {
+  FirestoreBatch,
+  FirestoreDb,
+  FirestoreSdk,
+  WriteData,
+} from "./firestore-sdk";
 import {
   settingsToDoc,
   toCategory,
@@ -35,6 +41,9 @@ const COL = {
   categories: "categories",
 } as const;
 const SETTINGS_DOC = ["meta", "settings"] as const;
+
+/** Writes per batch: under Firestore's 500 limit, with headroom. */
+const BATCH_SIZE = 400;
 
 type LoadKey = "projects" | "issues" | "categories" | "settings";
 
@@ -165,6 +174,10 @@ export class FirestoreStore implements Store {
         (n, i) => (i.deletedAt !== null ? n + 1 : n),
         0,
       ),
+      deletedProjectCount: [...this.projects.values()].reduce(
+        (n, p) => (p.deletedAt !== null ? n + 1 : n),
+        0,
+      ),
       status: this.status,
       ...(this.errorText ? { error: this.errorText } : {}),
     };
@@ -172,6 +185,17 @@ export class FirestoreStore implements Store {
 
   private newRef(col: keyof typeof COL) {
     return this.sdk.newDoc(this.sdk.collection(this.db, COL[col]));
+  }
+
+  /** Applies many writes in as few batches as Firestore's limit allows. */
+  private async commitInBatches(
+    writes: ReadonlyArray<(batch: FirestoreBatch) => void>,
+  ): Promise<void> {
+    for (let i = 0; i < writes.length; i += BATCH_SIZE) {
+      const batch = this.sdk.writeBatch(this.db);
+      for (const write of writes.slice(i, i + BATCH_SIZE)) write(batch);
+      await batch.commit();
+    }
   }
 
   // ---- issues ----
@@ -227,23 +251,25 @@ export class FirestoreStore implements Store {
     });
   };
 
-  purgeDeletedIssues = async (): Promise<number> => {
-    const tombstones = [...this.issues.values()].filter(
-      (i) => i.deletedAt !== null,
+  purgeDeleted = async (): Promise<PurgeResult> => {
+    const issues = [...this.issues.values()].filter((i) => i.deletedAt !== null);
+    const projects = [...this.projects.values()].filter(
+      (p) => p.deletedAt !== null,
     );
-    for (let i = 0; i < tombstones.length; i += 400) {
-      const batch = this.sdk.writeBatch(this.db);
-      for (const issue of tombstones.slice(i, i + 400)) {
-        batch.delete(this.sdk.doc(this.db,COL.issues, issue.id));
-      }
-      await batch.commit();
-    }
+    await this.commitInBatches([
+      ...issues.map((issue) => (b: FirestoreBatch) =>
+        b.delete(this.sdk.doc(this.db, COL.issues, issue.id)),
+      ),
+      ...projects.map((project) => (b: FirestoreBatch) =>
+        b.delete(this.sdk.doc(this.db, COL.projects, project.id)),
+      ),
+    ]);
     await this.sdk.setDoc(
       this.sdk.doc(this.db, SETTINGS_DOC[0], SETTINGS_DOC[1]),
       { last_purge_at: this.sdk.now() },
       { merge: true },
     );
-    return tombstones.length;
+    return { issues: issues.length, projects: projects.length };
   };
 
   // ---- projects ----
@@ -261,6 +287,7 @@ export class FirestoreStore implements Store {
       host_machine: input.hostMachine?.trim() ? input.hostMachine.trim() : null,
       links: [],
       notes: null,
+      lifecycle: "active",
       created_at: nowTs,
       updated_at: nowTs,
       deleted_at: null,
@@ -309,22 +336,66 @@ export class FirestoreStore implements Store {
     await this.sdk.updateDoc(this.sdk.doc(this.db,COL.projects, id), out);
   };
 
-  deleteProject = async (id: string): Promise<void> => {
+  setProjectLifecycle = async (
+    ids: readonly string[],
+    lifecycle: ProjectLifecycle,
+  ): Promise<void> => {
     const nowTs = this.sdk.now();
-    const batch = this.sdk.writeBatch(this.db);
-    batch.update(this.sdk.doc(this.db,COL.projects, id), {
-      deleted_at: nowTs,
-      updated_at: nowTs,
-    });
-    for (const issue of this.issues.values()) {
-      if (issue.projectId === id && issue.deletedAt === null) {
-        batch.update(this.sdk.doc(this.db,COL.issues, issue.id), {
-          deleted_at: nowTs,
+    const live = ids.filter((id) => this.projects.get(id)?.deletedAt === null);
+    await this.commitInBatches(
+      live.map((id) => (b: FirestoreBatch) =>
+        b.update(this.sdk.doc(this.db, COL.projects, id), {
+          lifecycle,
           updated_at: nowTs,
-        });
+        }),
+      ),
+    );
+  };
+
+  deleteProjects = async (ids: readonly string[]): Promise<void> => {
+    // One stamp for every write, so restoreProjects can recognise the issues
+    // that went with these projects.
+    const nowTs = this.sdk.now();
+    const stamp = { deleted_at: nowTs, updated_at: nowTs };
+    const deleted = new Set(
+      ids.filter((id) => this.projects.get(id)?.deletedAt === null),
+    );
+    const writes: Array<(b: FirestoreBatch) => void> = [...deleted].map(
+      (id) => (b) => b.update(this.sdk.doc(this.db, COL.projects, id), stamp),
+    );
+    // Issues keep their updated_at: "last activity" sorting reads it, and
+    // deleting (or undoing that) isn't work on the issue.
+    for (const issue of this.issues.values()) {
+      if (deleted.has(issue.projectId) && issue.deletedAt === null) {
+        writes.push((b) =>
+          b.update(this.sdk.doc(this.db, COL.issues, issue.id), { deleted_at: nowTs }),
+        );
       }
     }
-    await batch.commit();
+    await this.commitInBatches(writes);
+  };
+
+  restoreProjects = async (ids: readonly string[]): Promise<void> => {
+    const nowTs = this.sdk.now();
+    const back = { deleted_at: null, updated_at: nowTs };
+    // project id -> the stamp its delete used
+    const stamps = new Map<string, number>();
+    for (const id of ids) {
+      const deletedAt = this.projects.get(id)?.deletedAt;
+      if (deletedAt != null) stamps.set(id, deletedAt);
+    }
+    const writes: Array<(b: FirestoreBatch) => void> = [...stamps.keys()].map(
+      (id) => (b) => b.update(this.sdk.doc(this.db, COL.projects, id), back),
+    );
+    for (const issue of this.issues.values()) {
+      const stamp = stamps.get(issue.projectId);
+      if (stamp !== undefined && issue.deletedAt === stamp) {
+        writes.push((b) =>
+          b.update(this.sdk.doc(this.db, COL.issues, issue.id), { deleted_at: null }),
+        );
+      }
+    }
+    await this.commitInBatches(writes);
   };
 
   // ---- categories ----

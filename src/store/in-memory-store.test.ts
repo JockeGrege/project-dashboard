@@ -66,7 +66,7 @@ describe("InMemoryStore — snapshot", () => {
     expect(store.getSnapshot().deletedIssueCount).toBe(0);
     await store.deleteIssue(a);
     expect(store.getSnapshot().deletedIssueCount).toBe(1);
-    await store.purgeDeletedIssues();
+    await store.purgeDeleted();
     expect(store.getSnapshot().deletedIssueCount).toBe(0);
   });
 });
@@ -138,11 +138,69 @@ describe("InMemoryStore — purge", () => {
     await store.deleteIssue(a);
 
     const at = tick();
-    const removed = await store.purgeDeletedIssues();
+    const removed = await store.purgeDeleted();
 
-    expect(removed).toBe(1);
+    expect(removed).toEqual({ issues: 1, projects: 0 });
     expect(store.getSnapshot().issues.map((i) => i.text)).toEqual(["b"]);
     expect(store.getSnapshot().settings.lastPurgeAt).toBe(at);
+  });
+
+  it("also removes deleted projects with their issues, for good", async () => {
+    const keep = await seedProject();
+    const drop = await seedProject();
+    await store.createIssue({ projectId: drop, text: "gone", tag: null });
+    await store.deleteProjects([drop]);
+    expect(store.getSnapshot().deletedProjectCount).toBe(1);
+
+    expect(await store.purgeDeleted()).toEqual({ issues: 1, projects: 1 });
+    expect(store.getSnapshot().deletedProjectCount).toBe(0);
+    expect(store.getSnapshot().projects.map((p) => p.id)).toEqual([keep]);
+
+    // Purged means gone: there is nothing left to restore.
+    await store.restoreProjects([drop]);
+    expect(store.getSnapshot().projects.map((p) => p.id)).toEqual([keep]);
+  });
+});
+
+describe("InMemoryStore — project lifecycle", () => {
+  it("starts every project active", async () => {
+    const id = await seedProject();
+    expect(store.getSnapshot().projects.find((p) => p.id === id)!.lifecycle).toBe("active");
+  });
+
+  it("moves several projects at once and bumps updatedAt", async () => {
+    const a = await seedProject();
+    const b = await seedProject();
+    const c = await seedProject();
+    const at = tick();
+    await store.setProjectLifecycle([a, b], "archived");
+    const byId = new Map(store.getSnapshot().projects.map((p) => [p.id, p]));
+    expect(byId.get(a)).toMatchObject({ lifecycle: "archived", updatedAt: at });
+    expect(byId.get(b)!.lifecycle).toBe("archived");
+    expect(byId.get(c)!.lifecycle).toBe("active");
+  });
+
+  it("keeps archived and inactive projects in the snapshot (selectors decide where they show)", async () => {
+    const a = await seedProject();
+    const b = await seedProject();
+    await store.setProjectLifecycle([a], "inactive");
+    await store.setProjectLifecycle([b], "archived");
+    expect(store.getSnapshot().projects).toHaveLength(2);
+  });
+
+  it("restores an archived project as active", async () => {
+    const id = await seedProject();
+    await store.setProjectLifecycle([id], "archived");
+    await store.setProjectLifecycle([id], "active");
+    expect(store.getSnapshot().projects[0]!.lifecycle).toBe("active");
+  });
+
+  it("skips unknown and deleted ids instead of throwing", async () => {
+    const id = await seedProject();
+    await store.deleteProjects([id]);
+    await expect(store.setProjectLifecycle([id, "nope"], "inactive")).resolves.toBeUndefined();
+    await store.restoreProjects([id]);
+    expect(store.getSnapshot().projects[0]!.lifecycle).toBe("active");
   });
 });
 
@@ -170,10 +228,62 @@ describe("InMemoryStore — projects", () => {
   it("cascades a soft delete to the project's issues", async () => {
     const projectId = await seedProject();
     await store.createIssue({ projectId, text: "a", tag: null });
-    await store.deleteProject(projectId);
+    await store.deleteProjects([projectId]);
     const snap = store.getSnapshot();
     expect(snap.projects).toEqual([]);
     expect(snap.issues).toEqual([]);
+    expect(snap.deletedProjectCount).toBe(1);
+    expect(snap.deletedIssueCount).toBe(1);
+  });
+
+  it("deletes several projects at once, leaving the others", async () => {
+    const a = await seedProject();
+    const b = await seedProject();
+    const c = await seedProject();
+    await store.deleteProjects([a, c, "unknown"]);
+    expect(store.getSnapshot().projects.map((p) => p.id)).toEqual([b]);
+  });
+
+  it("undo brings back the projects and only the issues deleted with them", async () => {
+    const projectId = await seedProject();
+    const other = await seedProject();
+    const earlier = await store.createIssue({ projectId, text: "deleted before", tag: null });
+    const open = await store.createIssue({ projectId, text: "open", tag: null });
+    const done = await store.createIssue({ projectId, text: "done", tag: null });
+    await store.setIssueStatus(done, "done");
+    const untouched = await store.createIssue({ projectId: other, text: "elsewhere", tag: null });
+    tick();
+    await store.deleteIssue(earlier);
+    tick();
+    await store.deleteProjects([projectId]);
+    tick();
+    await store.restoreProjects([projectId]);
+
+    const snap = store.getSnapshot();
+    expect(snap.projects.map((p) => p.id).sort()).toEqual([projectId, other].sort());
+    expect(snap.issues.map((i) => i.id).sort()).toEqual([open, done, untouched].sort());
+    expect(snap.issues.find((i) => i.id === done)!.status).toBe("done");
+    expect(snap.deletedIssueCount).toBe(1);
+    expect(snap.deletedProjectCount).toBe(0);
+  });
+
+  it("delete + undo doesn't count as activity on the issues (board order is kept)", async () => {
+    const projectId = await seedProject();
+    const issueId = await store.createIssue({ projectId, text: "a", tag: null });
+    const before = store.getSnapshot().issues.find((i) => i.id === issueId)!.updatedAt;
+    tick();
+    await store.deleteProjects([projectId]);
+    tick();
+    await store.restoreProjects([projectId]);
+    expect(store.getSnapshot().issues.find((i) => i.id === issueId)!.updatedAt).toBe(before);
+  });
+
+  it("restores a project's lifecycle as it was before the delete", async () => {
+    const id = await seedProject();
+    await store.setProjectLifecycle([id], "inactive");
+    await store.deleteProjects([id]);
+    await store.restoreProjects([id]);
+    expect(store.getSnapshot().projects[0]!.lifecycle).toBe("inactive");
   });
 
   it("starts a project with an empty link list and no notes", async () => {

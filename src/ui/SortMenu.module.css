@@ -37,3 +37,29 @@
   background: var(--vault-800);
   color: var(--ink-100);
 }
+
+/* Phones: the board header's second line also holds Select, so the visible
+   "sort" word goes (screen readers still hear it as the label). */
+@media (max-width: 620px) {
+  .eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 380px) {
+  .wrap {
+    min-width: 0;
+  }
+
+  .select {
+    min-width: 0;
+    max-width: 100%;
+    padding: 5px 22px 5px 8px;
+    background-position: calc(100% - 8px) center;
+  }
+}

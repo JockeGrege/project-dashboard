@@ -7,6 +7,7 @@ import type {
   NewIssueInput,
   NewProjectInput,
   Project,
+  ProjectLifecycle,
   ProjectPatch,
   Settings,
   Tag,
@@ -25,6 +26,11 @@ import type {
 
 export type StoreStatus = "loading" | "ready" | "error";
 
+export interface PurgeResult {
+  readonly issues: number;
+  readonly projects: number;
+}
+
 export interface StoreSnapshot {
   /** Live projects, tombstones removed. */
   readonly projects: readonly Project[];
@@ -35,6 +41,8 @@ export interface StoreSnapshot {
   readonly settings: Settings;
   /** How many soft-deleted issue tombstones exist — drives the Settings purge line. */
   readonly deletedIssueCount: number;
+  /** How many soft-deleted project tombstones exist — also on the purge line. */
+  readonly deletedProjectCount: number;
   readonly status: StoreStatus;
   /** Present when `status === "error"`. */
   readonly error?: string;
@@ -56,13 +64,28 @@ export interface Store {
   setIssueStatus(id: string, status: IssueStatus): Promise<void>;
   /** Soft delete — sets `deletedAt`, hides the issue everywhere. */
   deleteIssue(id: string): Promise<void>;
-  /** The only hard delete in the product. Returns how many tombstones were removed. */
-  purgeDeletedIssues(): Promise<number>;
+  /**
+   * The only hard delete in the product: removes every issue and project
+   * tombstone and stamps `lastPurgeAt`. Returns how many of each were removed.
+   */
+  purgeDeleted(): Promise<PurgeResult>;
 
   // ---- projects ----
   createProject(input: NewProjectInput): Promise<string>;
   updateProject(id: string, patch: ProjectPatch): Promise<void>;
-  deleteProject(id: string): Promise<void>;
+  /** Moves live projects to a lifecycle stage. Unknown or deleted ids are skipped. */
+  setProjectLifecycle(ids: readonly string[], lifecycle: ProjectLifecycle): Promise<void>;
+  /**
+   * Soft delete — tombstones each project and its live issues with one shared
+   * timestamp, so `restoreProjects` can bring back exactly those issues.
+   */
+  deleteProjects(ids: readonly string[]): Promise<void>;
+  /**
+   * Undo for `deleteProjects`: brings back the projects and the issues that
+   * were deleted with them (issues deleted earlier stay deleted). Ids that
+   * aren't deleted, or were already purged, are skipped.
+   */
+  restoreProjects(ids: readonly string[]): Promise<void>;
 
   // ---- categories ----
   createCategory(input: NewCategoryInput): Promise<string>;
@@ -87,5 +110,6 @@ export const LOADING_SNAPSHOT: StoreSnapshot = {
     lastPurgeAt: null,
   },
   deletedIssueCount: 0,
+  deletedProjectCount: 0,
   status: "loading",
 };

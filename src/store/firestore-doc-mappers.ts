@@ -1,5 +1,6 @@
 import {
   DEFAULT_SETTINGS,
+  isProjectLifecycle,
   safeParseCategory,
   safeParseIssue,
   safeParseProject,
@@ -55,6 +56,9 @@ export function toProject(snap: DocSnap): Project | null {
     hostMachine: d.host_machine ?? null,
     links: sanitizeLinks(d.links),
     notes: typeof d.notes === "string" ? d.notes : null,
+    // Missing on pre-v0.4.0 docs; an unknown value (a newer client's) reads as
+    // active rather than hiding the project.
+    lifecycle: isProjectLifecycle(d.lifecycle) ? d.lifecycle : "active",
     createdAt: msOr(d.created_at, now),
     updatedAt: msOr(d.updated_at, now),
     deletedAt: ms(d.deleted_at),

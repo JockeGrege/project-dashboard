@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Issue, Project } from "@/domain";
-import { sortProjects } from "./sort-projects";
+import { archivedProjects, boardProjects, sortProjects } from "./sort-projects";
 
 const NOW = 1_000_000;
 
@@ -14,6 +14,7 @@ const project = (id: string, name: string, createdAt: number): Project => ({
   hostMachine: null,
   links: [],
   notes: null,
+  lifecycle: "active",
   createdAt,
   updatedAt: createdAt,
   deletedAt: null,
@@ -106,4 +107,40 @@ describe("sortProjects", () => {
     sortProjects(input, [], "name", NOW);
     expect(input).toEqual([charlie, alpha, bravo]);
   });
+
+  it("puts inactive projects last in every mode, keeping the mode's order among them", () => {
+    const pausedA = { ...alpha, lifecycle: "inactive" as const };
+    const pausedC = { ...charlie, lifecycle: "inactive" as const };
+    const list = [pausedC, pausedA, bravo];
+    expect(sortProjects(list, [], "name", NOW).map((p) => p.id)).toEqual(["b", "a", "c"]);
+    expect(sortProjects(list, [], "added", NOW).map((p) => p.id)).toEqual(["b", "a", "c"]);
+    const issues = [issue("1", "c", "open", 900), issue("2", "a", "open", 500)];
+    expect(sortProjects(list, issues, "activity", NOW).map((p) => p.id)).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+  });
+});
+
+describe("boardProjects", () => {
+  it("leaves archived projects off the board and keeps inactive ones last", () => {
+    const list = [
+      { ...alpha, lifecycle: "archived" as const },
+      { ...bravo, lifecycle: "inactive" as const },
+      charlie,
+    ];
+    expect(boardProjects(list, [], "name", NOW).map((p) => p.id)).toEqual(["c", "b"]);
+  });
+});
+
+describe("archivedProjects", () => {
+  it("lists only archived projects, A→Z", () => {
+    const list = [
+      { ...charlie, lifecycle: "archived" as const },
+      { ...alpha, lifecycle: "archived" as const },
+      { ...bravo, lifecycle: "inactive" as const },
+    ];
+    expect(archivedProjects(list).map((p) => p.id)).toEqual(["a", "c"]);
+});
 });
