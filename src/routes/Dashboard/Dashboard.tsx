@@ -19,6 +19,7 @@ import {
   deleteProjectTitle,
 } from "@/selectors";
 import { useProjectLifecycle } from "@/app/use-project-lifecycle";
+import { useAccount } from "@/app/account-context";
 import {
   ConfirmDialog,
   Eyebrow,
@@ -54,6 +55,7 @@ export function Dashboard() {
   } | null>(null);
   const [toDelete, setToDelete] = useState<readonly Project[] | null>(null);
   const { move, remove } = useProjectLifecycle();
+  const account = useAccount();
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(
     new Set(),
@@ -351,7 +353,7 @@ export function Dashboard() {
                   tag={issue.tag}
                   timeLabel={issueTimeLabel(issue.createdAt, now)}
                   projectName={project.name}
-                  to={`/project/${project.id}`}
+                  to={`/project/${project.id}?issue=${issue.id}`}
                   attachments={issue.attachments}
                 />
               </li>
@@ -359,6 +361,19 @@ export function Dashboard() {
           </ul>
         )}
       </section>
+
+      {/* Same line as the Android board's footer. */}
+      <footer className={styles.footer}>
+        {account.email ?? "offline demo"} · v{__APP_VERSION__}
+        {account.signOut ? (
+          <>
+            {" · "}
+            <button type="button" className={styles.signOut} onClick={account.signOut}>
+              sign out
+            </button>
+          </>
+        ) : null}
+      </footer>
 
       {menu ? (
         <ProjectContextMenu

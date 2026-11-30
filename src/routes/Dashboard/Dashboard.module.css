@@ -276,3 +276,23 @@
     top: 69px;
   }
 }
+
+.footer {
+  margin-top: var(--sp-6);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-mono-xs);
+  letter-spacing: var(--track-mono);
+  color: var(--ink-500);
+  overflow-wrap: anywhere;
+}
+
+.signOut {
+  color: var(--ink-300);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.signOut:hover {
+  color: var(--ink-100);
+}

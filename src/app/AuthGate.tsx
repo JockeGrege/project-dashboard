@@ -9,13 +9,20 @@ import {
   signOut,
   type AuthState,
 } from "@/firebase/auth";
+import type { Account } from "./account-context";
 import styles from "./AuthGate.module.css";
 
 interface AuthGateProps {
-  render: (store: Store) => ReactNode;
+  render: (store: Store, account: Account) => ReactNode;
 }
 
-const INITIAL: AuthState = { uid: null, ready: false, unpinnedUid: null };
+const INITIAL: AuthState = {
+  uid: null,
+  ready: false,
+  unpinnedUid: null,
+  email: null,
+  rejected: false,
+};
 
 export function AuthGate({ render }: AuthGateProps) {
   const [auth, setAuth] = useState<AuthState>(INITIAL);
@@ -63,7 +70,14 @@ export function AuthGate({ render }: AuthGateProps) {
           >
             {signingIn ? "Opening Google…" : "Continue with Google"}
           </button>
-          {error ? <p className={styles.error}>{error}</p> : null}
+          {error ? (
+            <p className={styles.error}>{error}</p>
+          ) : auth.rejected ? (
+            <p className={styles.error}>
+              That Google account isn’t the one this board belongs to, so it was
+              signed out. Continue with the owner’s account.
+            </p>
+          ) : null}
         </div>
       </div>
     );
@@ -90,7 +104,7 @@ export function AuthGate({ render }: AuthGateProps) {
           </button>
         </div>
       ) : null}
-      {render(store)}
+      {render(store, { email: auth.email, signOut: () => void signOut() })}
     </>
   );
 }

@@ -246,6 +246,27 @@
 
 .rowWrap {
   margin-left: calc(-1 * (var(--gutter-stamp) + var(--sp-2)));
+  border-radius: var(--radius-sm);
+}
+
+/* The issue you came for (from search or the feed): a brief glow, then gone. */
+.rowWrap[data-flash] {
+  animation: flash 2s var(--ease-out);
+}
+
+@keyframes flash {
+  0%,
+  35% {
+    background: var(--vault-600);
+    box-shadow: 0 0 0 1px var(--ink-500);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rowWrap[data-flash] {
+    animation: none;
+    background: var(--vault-600);
+  }
 }
 
 .empty {
