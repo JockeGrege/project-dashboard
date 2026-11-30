@@ -89,13 +89,13 @@
   border-style: dashed;
 }
 
-.card[data-inactive] > :not(.foot),
+.card[data-inactive] > :not(.foot):not(.check),
 .card[data-inactive] .name {
   opacity: 0.45;
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
-.card[data-inactive]:hover > :not(.foot),
+.card[data-inactive]:hover > :not(.foot):not(.check),
 .card[data-inactive]:hover .name {
   opacity: 1;
 }
@@ -106,4 +106,44 @@
   letter-spacing: var(--track-mono);
   text-transform: uppercase;
   color: var(--ink-500);
+}
+
+/* Select mode: a tick box in the corner; selected cards get a bright edge. */
+.card[data-selecting] {
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.check {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--vault-900);
+  border: 1px solid var(--ink-500);
+  border-radius: var(--radius-sm);
+}
+
+.card[aria-pressed="true"] {
+  border-color: var(--ink-100);
+  border-style: solid;
+  background: var(--vault-600);
+}
+
+.card[aria-pressed="true"] .check {
+  background: var(--ink-100);
+  border-color: var(--ink-100);
+}
+
+/* A selected inactive card still reads as inactive, just chosen. */
+.card[aria-pressed="true"][data-inactive] > :not(.foot):not(.check),
+.card[aria-pressed="true"][data-inactive] .name {
+  opacity: 0.7;
 }

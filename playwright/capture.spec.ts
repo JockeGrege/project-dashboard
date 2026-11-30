@@ -447,3 +447,41 @@ test("archived projects live under a quiet Archived tab on the board", async ({ 
   await expect(page.getByRole("tab", { name: /archived/i })).toHaveCount(0);
   await expect(card).toBeVisible();
 });
+
+test("select several projects and act on them together, with undo", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.getByRole("region", { name: "Projects" });
+  await page.getByRole("button", { name: "select", exact: true }).click();
+
+  // Cards toggle instead of opening; the new-project tile steps aside.
+  const core = board.getByRole("button", { name: /\bcore\b/ });
+  const notes = board.getByRole("button", { name: /\bnotes\b/ });
+  await core.click();
+  await notes.click();
+  await expect(core).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole("link", { name: /new project/i }).first()).toBeVisible(); // header link stays
+  const bar = page.getByRole("toolbar", { name: "Selected projects" });
+  await expect(bar).toContainText("2 selected");
+
+  // Archive both: gone from the board, one Undo brings both back.
+  await bar.getByRole("button", { name: "Archive" }).click();
+  await expect(page.getByText("Archived 2 projects")).toBeVisible();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toBeVisible();
+  await expect(board.getByRole("link", { name: /\bnotes\b/ })).toBeVisible();
+
+  // Select all counts every board project (all pages), delete asks first.
+  await page.getByRole("button", { name: "select", exact: true }).click();
+  await bar.getByRole("button", { name: /^Select all \d+$/ }).click();
+  await expect(bar).toContainText("8 selected");
+  await bar.getByRole("button", { name: "Delete…" }).click();
+  await expect(page.getByText("Delete 8 projects?")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  // Escape leaves select mode; cards are links again.
+  await page.keyboard.press("Escape");
+  await expect(bar).toHaveCount(0);
+  await expect(board.getByRole("link", { name: /\bcore\b/ })).toBeVisible();
+});

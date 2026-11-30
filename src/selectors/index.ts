@@ -17,5 +17,7 @@ export {
   lifecycleActions,
   projectCount,
   deleteProjectBody,
+  deleteProjectTitle,
+  bulkLifecycleActions,
   type LifecycleAction,
 } from "./lifecycle-actions";

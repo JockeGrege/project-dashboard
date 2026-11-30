@@ -37,8 +37,56 @@
   gap: var(--sp-4);
 }
 
-.controls[data-hidden] {
+.boardControls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.boardControls[data-hidden] {
   visibility: hidden;
+}
+
+/* Phones: tabs on the first line, view · sort · select on the second. */
+@media (max-width: 620px) {
+  .projects .sectionHead {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-3);
+  }
+
+  .projects .sectionHead[data-sticky] {
+    flex-direction: row;
+  }
+
+  .projects .controls,
+  .projects .boardControls {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--sp-2);
+  }
+
+  /* Select sits at the right end, apart from view and sort. */
+  .projects .selectBtn {
+    flex: none;
+    margin-left: auto;
+  }
+
+  /* If the line is still too tight, the sort menu gives way, not Select. */
+  .projects .boardControls {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .projects .controls,
+  .projects .boardControls {
+    gap: 6px;
+  }
+
+  .projects .selectBtn {
+    padding: 4px 6px;
+  }
 }
 
 .emptyProjects {
@@ -189,5 +237,42 @@
 
   .pointerCoarse {
     display: inline;
+  }
+}
+
+
+/* Quiet, like the tabs it sits beside. */
+.selectBtn {
+  font-family: var(--font-mono);
+  font-size: var(--text-tab);
+  letter-spacing: var(--track-tab);
+  text-transform: uppercase;
+  color: var(--ink-500);
+  padding: 4px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.selectBtn:hover {
+  color: var(--ink-100);
+  border-color: var(--ink-500);
+}
+
+/* Select mode: the head (the select bar) sticks under the app bar (AppShell
+   .bar: 73px tall, 69px at ≤620px) while the project grid is on screen. */
+.sectionHead[data-sticky] {
+  position: sticky;
+  top: 73px;
+  z-index: 9;
+  padding: var(--sp-2) 0;
+  background: var(--vault-900);
+}
+
+@media (max-width: 620px) {
+  .sectionHead[data-sticky] {
+    top: 69px;
   }
 }

@@ -18,6 +18,12 @@ interface ProjectCardProps {
   inactive?: boolean;
   /** Right-click (or the context-menu key): project actions without opening it. */
   onContextMenu?: (event: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * Select mode: the card becomes a toggle (a button, not a link) and
+   * `onSelect` runs on click instead of opening the project.
+   */
+  onSelect?: () => void;
+  selected?: boolean;
 }
 
 /** A monogram tile in the project grid. */
@@ -31,6 +37,8 @@ export function ProjectCard({
   transitionName,
   inactive = false,
   onContextMenu,
+  onSelect,
+  selected = false,
 }: ProjectCardProps) {
   const meta = [repoHost, hostMachine].filter(Boolean).join(" · ");
   const style: Record<string, string> = {
@@ -38,6 +46,40 @@ export function ProjectCard({
   };
   if (accent) style["--card-accent"] = accent;
   if (transitionName) style.viewTransitionName = transitionName;
+
+  const body = (
+    <>
+      {accent ? <span className={styles.dot} aria-hidden="true" /> : null}
+      <MonogramAvatar name={name} size="lg" />
+      <span className={styles.foot}>
+        <span className={styles.name}>{name}</span>
+        {inactive ? (
+          <span className={styles.inactive}>inactive</span>
+        ) : meta ? (
+          <span className={styles.meta}>{meta}</span>
+        ) : null}
+      </span>
+    </>
+  );
+
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        className={styles.card}
+        style={style as CSSProperties}
+        data-inactive={inactive || undefined}
+        data-selecting="true"
+        aria-pressed={selected}
+        onClick={onSelect}
+      >
+        <span className={styles.check} aria-hidden="true">
+          {selected ? "✓" : ""}
+        </span>
+        {body}
+      </button>
+    );
+  }
 
   return (
     <Link
@@ -54,16 +96,7 @@ export function ProjectCard({
           : undefined
       }
     >
-      {accent ? <span className={styles.dot} aria-hidden="true" /> : null}
-      <MonogramAvatar name={name} size="lg" />
-      <span className={styles.foot}>
-        <span className={styles.name}>{name}</span>
-        {inactive ? (
-          <span className={styles.inactive}>inactive</span>
-        ) : meta ? (
-          <span className={styles.meta}>{meta}</span>
-        ) : null}
-      </span>
+      {body}
     </Link>
   );
 }

@@ -21,7 +21,7 @@ import { IssueComposer } from '@/components/issue-composer';
 import { IssueListRow } from '@/components/issue-list-row';
 import { LifecycleBanner } from '@/components/lifecycle-banner';
 import { LinkText } from '@/components/link-text';
-import { confirmDeleteProject, ProjectActionsSheet } from '@/components/project-actions-sheet';
+import { confirmDeleteProjects, ProjectActionsSheet } from '@/components/project-actions-sheet';
 import { ProjectDetailsPanel } from '@/components/project-details-panel';
 import { STAMP_WIDTH } from '@/components/status-stamp';
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
@@ -104,7 +104,7 @@ export default function ProjectScreen() {
   function confirmDelete() {
     if (!project) return;
     const target = project;
-    confirmDeleteProject(target, issues.filter((i) => i.projectId === target.id).length, () => {
+    confirmDeleteProjects([target], issues.filter((i) => i.projectId === target.id).length, () => {
       // Leave first: this screen would otherwise flash "doesn't exist".
       router.back();
       void remove([target]);

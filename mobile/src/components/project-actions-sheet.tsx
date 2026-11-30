@@ -2,7 +2,12 @@ import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Project } from '@core/domain';
-import { deleteProjectBody, lifecycleActions, type LifecycleAction } from '@core/selectors/lifecycle-actions';
+import {
+  deleteProjectBody,
+  deleteProjectTitle,
+  lifecycleActions,
+  type LifecycleAction,
+} from '@core/selectors/lifecycle-actions';
 
 import { Brand, BrandFont, BrandRadius, BrandSpace } from '@/constants/brand';
 
@@ -46,10 +51,18 @@ export function ProjectActionsSheet({ project, onClose, onMove, onDelete }: Proj
  * The delete confirm, shared by the project screen and the board's long-press
  * so the wording can't drift (web: ProjectDetail's ConfirmDialog).
  */
-export function confirmDeleteProject(project: Project, issueCount: number, onConfirm: () => void) {
-  Alert.alert(`Delete “${project.name}”?`, deleteProjectBody(issueCount), [
+export function confirmDeleteProjects(
+  projects: readonly Project[],
+  issueCount: number,
+  onConfirm: () => void,
+) {
+  Alert.alert(deleteProjectTitle(projects), deleteProjectBody(issueCount, projects.length), [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete project', style: 'destructive', onPress: onConfirm },
+    {
+      text: projects.length === 1 ? 'Delete project' : `Delete ${projects.length}`,
+      style: 'destructive',
+      onPress: onConfirm,
+    },
   ]);
 }
 
