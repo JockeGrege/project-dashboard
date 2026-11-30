@@ -267,6 +267,17 @@ describe("InMemoryStore — projects", () => {
     expect(snap.deletedProjectCount).toBe(0);
   });
 
+  it("delete + undo doesn't count as activity on the issues (board order is kept)", async () => {
+    const projectId = await seedProject();
+    const issueId = await store.createIssue({ projectId, text: "a", tag: null });
+    const before = store.getSnapshot().issues.find((i) => i.id === issueId)!.updatedAt;
+    tick();
+    await store.deleteProjects([projectId]);
+    tick();
+    await store.restoreProjects([projectId]);
+    expect(store.getSnapshot().issues.find((i) => i.id === issueId)!.updatedAt).toBe(before);
+  });
+
   it("restores a project's lifecycle as it was before the delete", async () => {
     const id = await seedProject();
     await store.setProjectLifecycle([id], "inactive");

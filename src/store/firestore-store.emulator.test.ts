@@ -160,6 +160,7 @@ describe("FirestoreStore (emulator)", () => {
     const earlier = await store.createIssue({ projectId, text: "earlier", tag: null });
     const kept = await store.createIssue({ projectId, text: "kept", tag: null });
     await waitFor(() => snap().issues.length === 2);
+    const keptUpdatedAt = snap().issues.find((i) => i.id === kept)!.updatedAt;
     await store.deleteIssue(earlier);
     await waitFor(() => snap().issues.length === 1);
     // Different millisecond from the project delete below.
@@ -172,6 +173,8 @@ describe("FirestoreStore (emulator)", () => {
     await waitFor(() => snap().projects.length === 1 && snap().issues.length === 1);
     expect(snap().issues.map((i) => i.id)).toEqual([kept]);
     expect(snap().deletedIssueCount).toBe(1);
+    // Not activity: the issue's updatedAt is what it was before the delete.
+    expect(snap().issues[0]!.updatedAt).toBe(keptUpdatedAt);
   });
 
   it("purges deleted projects and their issues", async () => {

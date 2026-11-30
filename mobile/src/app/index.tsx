@@ -17,6 +17,7 @@ import { recentOpenIssues } from '@core/selectors/recent-open-issues';
 import { boardProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
+import { confirmDeleteProject, ProjectActionsSheet } from '@/components/project-actions-sheet';
 import { ResolvedSwitch, SortButton, ViewToggle } from '@/components/board-controls';
 import { CategoryBay } from '@/components/category-bay';
 import { FeedRow } from '@/components/feed-row';
@@ -25,6 +26,7 @@ import { useSignedInUser } from '@/components/auth-gate';
 import { ProjectTile } from '@/components/project-tile';
 import { Brand, BrandFont, BrandSpace } from '@/constants/brand';
 import { useStore, useStoreApi } from '@/data/store-provider';
+import { useProjectLifecycle } from '@/data/use-project-lifecycle';
 import { getAppVersion } from '@/firebase/config';
 
 // Same grid rule as the web dashboard at phone width:
@@ -45,6 +47,9 @@ export default function BoardScreen() {
   // Only the "activity" sort is time-adjacent, and it ignores `now` today; a
   // per-mount value keeps render pure.
   const [now] = useState(() => Date.now());
+  // The project whose actions sheet is open (long-press on a tile).
+  const [actionsFor, setActionsFor] = useState<Project | null>(null);
+  const { move, remove } = useProjectLifecycle();
 
   const ordered = useMemo(
     () => boardProjects(projects, issues, settings.sortOrder, now),
@@ -154,7 +159,9 @@ export default function BoardScreen() {
                 name={item.name}
                 accent={item.categoryId ? (accentByCategory.get(item.categoryId) ?? null) : null}
                 width={tileWidth}
+                inactive={item.lifecycle === 'inactive'}
                 onPress={() => open(item)}
+                onLongPress={() => setActionsFor(item)}
               />
             )
           }
@@ -172,7 +179,9 @@ export default function BoardScreen() {
               <NewProjectTile variant="row" />
             </View>
           }
-          renderItem={({ item }) => <CategoryBay group={item} width={width - 2 * GUTTER} onOpen={open} />}
+          renderItem={({ item }) => (
+            <CategoryBay group={item} width={width - 2 * GUTTER} onOpen={open} onActions={setActionsFor} />
+          )}
           ListFooterComponent={footer}
         />
       )}
@@ -188,6 +197,20 @@ export default function BoardScreen() {
         ]}>
         <Text style={styles.fabLabel}>+ Add</Text>
       </Pressable>
+
+      {actionsFor ? (
+        <ProjectActionsSheet
+          project={actionsFor}
+          onClose={() => setActionsFor(null)}
+          onMove={(a) => void move([actionsFor], a)}
+          onDelete={() => {
+            const target = actionsFor;
+            confirmDeleteProject(target, issues.filter((i) => i.projectId === target.id).length, () => {
+              void remove([target]);
+            });
+          }}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

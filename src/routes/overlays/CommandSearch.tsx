@@ -83,7 +83,9 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
                   <>
                     <span className={styles.mono}>{monogram(r.project.name)}</span>
                     <span className={styles.text}>{r.project.name}</span>
-                    <span className={styles.kind}>project</span>
+                    <span className={styles.kind}>
+                      {r.project.lifecycle === "archived" ? "archived project" : "project"}
+                    </span>
                   </>
                 ) : (
                   <>
@@ -91,7 +93,10 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
                       {r.row.issue.text}
                     </span>
                     <TagChip tag={r.row.issue.tag} size="sm" />
-                    <span className={styles.kind}>{r.row.project.name}</span>
+                    <span className={styles.kind}>
+                      {r.row.project.name}
+                      {r.row.project.lifecycle === "archived" ? " · archived" : ""}
+                    </span>
                   </>
                 )}
               </button>

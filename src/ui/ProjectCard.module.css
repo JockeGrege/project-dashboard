@@ -82,3 +82,28 @@
     display: none;
   }
 }
+
+/* Paused: still reachable, clearly secondary. Hover brings it back to full. */
+.card[data-inactive] {
+  background: transparent;
+  border-style: dashed;
+}
+
+.card[data-inactive] > :not(.foot),
+.card[data-inactive] .name {
+  opacity: 0.45;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.card[data-inactive]:hover > :not(.foot),
+.card[data-inactive]:hover .name {
+  opacity: 1;
+}
+
+.inactive {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--track-mono);
+  text-transform: uppercase;
+  color: var(--ink-500);
+}

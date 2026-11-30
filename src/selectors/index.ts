@@ -13,3 +13,9 @@ export {
 } from "./filter-project-issues";
 export { search } from "./search";
 export { linkify, hasLink, type LinkSegment } from "./linkify";
+export {
+  lifecycleActions,
+  projectCount,
+  deleteProjectBody,
+  type LifecycleAction,
+} from "./lifecycle-actions";

@@ -2,6 +2,7 @@ import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
 import { AuthGate } from '@/components/auth-gate';
+import { SnackbarProvider } from '@/components/snackbar';
 import { Brand } from '@/constants/brand';
 import { StoreProvider } from '@/data/store-provider';
 
@@ -29,13 +30,15 @@ export default function RootLayout() {
       <StatusBar style="light" />
       <AuthGate>
         <StoreProvider>
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="share" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'fade' }} />
-            <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-          </Stack>
+          <SnackbarProvider>
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="add" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="share" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+              <Stack.Screen name="search" options={{ presentation: 'modal', animation: 'fade' }} />
+              <Stack.Screen name="edit/[id]" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            </Stack>
+          </SnackbarProvider>
         </StoreProvider>
       </AuthGate>
     </ThemeProvider>

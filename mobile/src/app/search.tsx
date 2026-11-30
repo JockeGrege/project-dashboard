@@ -80,7 +80,7 @@ export default function SearchScreen() {
               <Text style={styles.text} numberOfLines={1}>
                 {item.project.name}
               </Text>
-              <Text style={styles.kind}>project</Text>
+              <Text style={styles.kind}>{item.project.lifecycle === 'archived' ? 'archived project' : 'project'}</Text>
             </Pressable>
           ) : (
             <Pressable
@@ -100,6 +100,7 @@ export default function SearchScreen() {
                 <TagChip tag={item.row.issue.tag} />
                 <Text style={styles.kind} numberOfLines={1}>
                   {item.row.project.name}
+                  {item.row.project.lifecycle === 'archived' ? ' · archived' : ''}
                 </Text>
               </View>
             </Pressable>

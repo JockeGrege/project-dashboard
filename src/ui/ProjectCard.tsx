@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { Link } from "react-router-dom";
 import { MonogramAvatar } from "./MonogramAvatar";
 import styles from "./ProjectCard.module.css";
@@ -14,6 +14,10 @@ interface ProjectCardProps {
   index?: number;
   /** Stable name for the flat↔category view transition. */
   transitionName?: string;
+  /** Paused project: dimmed, and says so (not by opacity alone). */
+  inactive?: boolean;
+  /** Right-click (or the context-menu key): project actions without opening it. */
+  onContextMenu?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }
 
 /** A monogram tile in the project grid. */
@@ -25,6 +29,8 @@ export function ProjectCard({
   hostMachine,
   index = 0,
   transitionName,
+  inactive = false,
+  onContextMenu,
 }: ProjectCardProps) {
   const meta = [repoHost, hostMachine].filter(Boolean).join(" · ");
   const style: Record<string, string> = {
@@ -34,12 +40,29 @@ export function ProjectCard({
   if (transitionName) style.viewTransitionName = transitionName;
 
   return (
-    <Link to={to} className={styles.card} style={style as CSSProperties}>
+    <Link
+      to={to}
+      className={styles.card}
+      style={style as CSSProperties}
+      data-inactive={inactive || undefined}
+      onContextMenu={
+        onContextMenu
+          ? (e) => {
+              e.preventDefault();
+              onContextMenu(e);
+            }
+          : undefined
+      }
+    >
       {accent ? <span className={styles.dot} aria-hidden="true" /> : null}
       <MonogramAvatar name={name} size="lg" />
       <span className={styles.foot}>
         <span className={styles.name}>{name}</span>
-        {meta ? <span className={styles.meta}>{meta}</span> : null}
+        {inactive ? (
+          <span className={styles.inactive}>inactive</span>
+        ) : meta ? (
+          <span className={styles.meta}>{meta}</span>
+        ) : null}
       </span>
     </Link>
   );

@@ -355,3 +355,69 @@ test("mark an issue ongoing: orange row, ◐ mark, still in the feed, back to op
   await page.getByRole("menuitem", { name: "Back to open" }).click();
   await expect(page.locator("[data-ongoing]")).toHaveCount(0);
 });
+
+test("pause, archive, restore and delete a project, with undo", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const coreCard = board.getByRole("link", { name: /\bcore\b/ });
+  await coreCard.click();
+
+  // Deactivate: banner on the page, dimmed + labelled card on the board.
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Deactivate" }).click();
+  await expect(page.getByText("Deactivated core")).toBeVisible();
+  await expect(page.getByText("Dimmed and sorted last on the board.", { exact: false })).toBeVisible();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  // Sorted last, so with 6 cards a page it has moved to page 2.
+  await expect(coreCard).toHaveCount(0);
+  await page.getByRole("button", { name: /next/i }).click();
+  await expect(coreCard).toHaveAttribute("data-inactive", "true");
+  await expect(coreCard).toContainText("inactive");
+
+  // Archive: off the board, still in search (marked), Restore from the banner.
+  await coreCard.click();
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Archive" }).click();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  await expect(coreCard).toHaveCount(0);
+  await page.locator("body").press("Meta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("core");
+  await page.getByRole("button", { name: /core.*archived project/ }).click();
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByText("Restored core")).toBeVisible();
+  await page.getByRole("link", { name: "‹ back" }).click();
+  await expect(coreCard).toBeVisible();
+  await expect(coreCard).not.toHaveAttribute("data-inactive", "true");
+
+  // Delete: confirm, land on the board, Undo brings it back.
+  await coreCard.click();
+  await page.getByRole("button", { name: "Project actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete project…" }).click();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(coreCard).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(coreCard).toBeVisible();
+});
+
+test("right-click a card for project actions, without opening it", async ({ page }) => {
+  await page.goto("/#/");
+  const board = page.locator("section").filter({ has: page.getByText("projects", { exact: true }) });
+  const card = board.getByRole("link", { name: /\bmixer\b/ });
+
+  // Escape closes it and nothing changes.
+  await card.click({ button: "right" });
+  const menu = page.getByRole("menu", { name: "mixer actions" });
+  await expect(menu.getByRole("menuitem", { name: "Deactivate" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(page).toHaveURL(/#\/$/);
+
+  // Delete from the board: confirm, gone, Undo brings it back.
+  await card.click({ button: "right" });
+  await menu.getByRole("menuitem", { name: "Delete project…" }).click();
+  await expect(page.getByText("Delete “mixer”?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete project" }).click();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(card).toBeVisible();
+});

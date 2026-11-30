@@ -344,10 +344,11 @@ export class InMemoryStore implements Store {
     }
     // Cascade: tombstone the projects' issues so they leave the feed too, with
     // the same stamp so a restore can tell them from earlier deletions.
+    // `updatedAt` is left alone: "last activity" sorting reads it, and deleting
+    // (or undoing that) isn't work on the issue.
     for (const issue of this.issues) {
       if (deleted.has(issue.projectId) && issue.deletedAt === null) {
         issue.deletedAt = ts;
-        issue.updatedAt = ts;
       }
     }
     this.commit();
@@ -370,7 +371,6 @@ export class InMemoryStore implements Store {
       const stamp = stamps.get(issue.projectId);
       if (stamp !== undefined && issue.deletedAt === stamp) {
         issue.deletedAt = null;
-        issue.updatedAt = ts;
       }
     }
     this.commit();

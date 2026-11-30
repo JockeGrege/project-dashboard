@@ -1,5 +1,5 @@
-import { useMemo, useState, type CSSProperties } from "react";
-import type { ProjectSort, ViewMode } from "@/domain";
+import { useMemo, useState, type CSSProperties, type MouseEvent } from "react";
+import type { Project, ProjectSort, ViewMode } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
 import {
   groupByCategory,
@@ -7,8 +7,11 @@ import {
   recentOpenIssues,
   issueTimeLabel,
   boardProjects,
+  deleteProjectBody,
 } from "@/selectors";
+import { useProjectLifecycle } from "@/app/use-project-lifecycle";
 import {
+  ConfirmDialog,
   Eyebrow,
   IssueRow,
   NewProjectTile,
@@ -18,6 +21,7 @@ import {
   SortMenu,
   Switch,
 } from "@/ui";
+import { ProjectContextMenu } from "./ProjectContextMenu";
 import styles from "./Dashboard.module.css";
 
 const VIEW_SEGMENTS: ReadonlyArray<{ value: ViewMode; label: string }> = [
@@ -32,6 +36,19 @@ export function Dashboard() {
 
   const [page, setPage] = useState(1);
   const [showResolved, setShowResolved] = useState(false);
+  const [menu, setMenu] = useState<{ project: Project; x: number; y: number } | null>(null);
+  const [toDelete, setToDelete] = useState<Project | null>(null);
+  const { remove } = useProjectLifecycle();
+
+  const openMenu = (project: Project) => (e: MouseEvent<HTMLAnchorElement>) => {
+    // The context-menu key reports (0, 0): open under the card instead.
+    if (e.clientX === 0 && e.clientY === 0) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setMenu({ project, x: r.left + 12, y: r.top + r.height / 2 });
+    } else {
+      setMenu({ project, x: e.clientX, y: e.clientY });
+    }
+  };
 
   const accentByCategory = useMemo(
     () => new Map(categories.map((c) => [c.id, c.colour])),
@@ -110,6 +127,8 @@ export function Dashboard() {
                   to={`/project/${p.id}`}
                   index={i}
                   transitionName={`card-${p.id}`}
+                  inactive={p.lifecycle === "inactive"}
+                  onContextMenu={openMenu(p)}
                   accent={
                     p.categoryId
                       ? accentByCategory.get(p.categoryId) ?? null
@@ -154,6 +173,8 @@ export function Dashboard() {
                         to={`/project/${p.id}`}
                         index={i}
                         transitionName={`card-${p.id}`}
+                        inactive={p.lifecycle === "inactive"}
+                        onContextMenu={openMenu(p)}
                         repoHost={hostLabel(p.repoUrl)}
                         hostMachine={p.hostMachine}
                       />
@@ -202,6 +223,31 @@ export function Dashboard() {
           </ul>
         )}
       </section>
+
+      {menu ? (
+        <ProjectContextMenu
+          project={menu.project}
+          x={menu.x}
+          y={menu.y}
+          onClose={() => setMenu(null)}
+          onDelete={setToDelete}
+        />
+      ) : null}
+
+      {toDelete ? (
+        <ConfirmDialog
+          title={`Delete “${toDelete.name}”?`}
+          body={deleteProjectBody(issues.filter((i) => i.projectId === toDelete.id).length)}
+          confirmLabel="Delete project"
+          tone="danger"
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            const target = toDelete;
+            setToDelete(null);
+            void remove([target]);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

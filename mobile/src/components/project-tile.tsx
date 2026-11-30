@@ -10,6 +10,10 @@ interface ProjectTileProps {
   accent: string | null;
   width: number;
   onPress: () => void;
+  /** Long-press: the project's actions without opening it. */
+  onLongPress?: () => void;
+  /** Paused project: dimmed, dashed and labelled (web ProjectCard `inactive`). */
+  inactive?: boolean;
 }
 
 /**
@@ -22,25 +26,28 @@ interface ProjectTileProps {
 // break mid-word ("Portionskalkylat / or"); such names shrink to one line instead.
 const MAX_WORD_CHARS = 11;
 
-export function ProjectTile({ name, accent, width, onPress }: ProjectTileProps) {
+export function ProjectTile({ name, accent, width, onPress, onLongPress, inactive = false }: ProjectTileProps) {
   const hasLongWord = name.split(/\s+/).some((word) => word.length > MAX_WORD_CHARS);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${name} project`}
+      accessibilityLabel={`${name} project${inactive ? ', inactive' : ''}`}
+      accessibilityHint={onLongPress ? 'Long-press for project actions' : undefined}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, { width }, pressed && styles.cardPressed]}>
-      {accent ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}
-      <View style={styles.avatar}>
+      onLongPress={onLongPress}
+      style={({ pressed }) => [styles.card, { width }, inactive && styles.cardInactive, pressed && styles.cardPressed]}>
+      {accent ? <View style={[styles.dot, { backgroundColor: accent }, inactive && styles.faded]} /> : null}
+      <View style={[styles.avatar, inactive && styles.faded]}>
         <Text style={styles.avatarText}>{monogram(name)}</Text>
       </View>
       <Text
-        style={styles.name}
+        style={[styles.name, inactive && styles.faded]}
         numberOfLines={hasLongWord ? 1 : 2}
         adjustsFontSizeToFit={hasLongWord}
         minimumFontScale={0.6}>
         {name}
       </Text>
+      {inactive ? <Text style={styles.inactiveLabel}>inactive</Text> : null}
     </Pressable>
   );
 }
@@ -55,6 +62,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Brand.rule,
     borderRadius: BrandRadius.md,
+  },
+  cardInactive: {
+    backgroundColor: 'transparent',
+    borderStyle: 'dashed',
+  },
+  faded: { opacity: 0.45 },
+  inactiveLabel: {
+    marginTop: -BrandSpace[2],
+    fontFamily: BrandFont.mono,
+    fontSize: 10,
+    letterSpacing: 10 * 0.14,
+    textTransform: 'uppercase',
+    color: Brand.ink500,
   },
   cardPressed: {
     backgroundColor: Brand.vault600,

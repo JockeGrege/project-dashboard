@@ -363,9 +363,13 @@ export class FirestoreStore implements Store {
     const writes: Array<(b: FirestoreBatch) => void> = [...deleted].map(
       (id) => (b) => b.update(this.sdk.doc(this.db, COL.projects, id), stamp),
     );
+    // Issues keep their updated_at: "last activity" sorting reads it, and
+    // deleting (or undoing that) isn't work on the issue.
     for (const issue of this.issues.values()) {
       if (deleted.has(issue.projectId) && issue.deletedAt === null) {
-        writes.push((b) => b.update(this.sdk.doc(this.db, COL.issues, issue.id), stamp));
+        writes.push((b) =>
+          b.update(this.sdk.doc(this.db, COL.issues, issue.id), { deleted_at: nowTs }),
+        );
       }
     }
     await this.commitInBatches(writes);
@@ -386,7 +390,9 @@ export class FirestoreStore implements Store {
     for (const issue of this.issues.values()) {
       const stamp = stamps.get(issue.projectId);
       if (stamp !== undefined && issue.deletedAt === stamp) {
-        writes.push((b) => b.update(this.sdk.doc(this.db, COL.issues, issue.id), back));
+        writes.push((b) =>
+          b.update(this.sdk.doc(this.db, COL.issues, issue.id), { deleted_at: null }),
+        );
       }
     }
     await this.commitInBatches(writes);

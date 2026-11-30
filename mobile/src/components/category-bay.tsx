@@ -18,11 +18,14 @@ export function CategoryBay({
   group,
   width,
   onOpen,
+  onActions,
 }: {
   group: CategoryGroup;
   /** Outer width of the bay. */
   width: number;
   onOpen: (project: Project) => void;
+  /** Long-press on a tile. */
+  onActions: (project: Project) => void;
 }) {
   const inner = width - 2 * BAY_PADDING - 2;
   const columns = Math.max(2, Math.floor((inner + GAP) / (MIN_TILE + GAP)));
@@ -40,7 +43,15 @@ export function CategoryBay({
       ) : (
         <View style={styles.grid}>
           {group.projects.map((p) => (
-            <ProjectTile key={p.id} name={p.name} accent={null} width={tileWidth} onPress={() => onOpen(p)} />
+            <ProjectTile
+              key={p.id}
+              name={p.name}
+              accent={null}
+              width={tileWidth}
+              inactive={p.lifecycle === 'inactive'}
+              onPress={() => onOpen(p)}
+              onLongPress={() => onActions(p)}
+            />
           ))}
         </View>
       )}
