@@ -14,7 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { Project } from '@core/domain';
 import { groupByCategory } from '@core/selectors/group-by-category';
 import { recentOpenIssues } from '@core/selectors/recent-open-issues';
-import { sortProjects } from '@core/selectors/sort-projects';
+import { boardProjects } from '@core/selectors/sort-projects';
 
 import { AnvilMark } from '@/components/anvil-mark';
 import { ResolvedSwitch, SortButton, ViewToggle } from '@/components/board-controls';
@@ -47,7 +47,7 @@ export default function BoardScreen() {
   const [now] = useState(() => Date.now());
 
   const ordered = useMemo(
-    () => sortProjects(projects, issues, settings.sortOrder, now),
+    () => boardProjects(projects, issues, settings.sortOrder, now),
     [projects, issues, settings.sortOrder, now],
   );
   const accentByCategory = useMemo(

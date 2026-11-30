@@ -118,4 +118,13 @@ describe("recentOpenIssues", () => {
     expect(recentOpenIssues(issues, projects)).toHaveLength(100);
     expect(recentOpenIssues(issues, projects, { limit: 5 })).toHaveLength(5);
   });
+
+  it("drops archived projects' issues but keeps inactive ones", () => {
+    const list = [
+      { ...project("a"), lifecycle: "archived" as const },
+      { ...project("b"), lifecycle: "inactive" as const },
+    ];
+    const issues = [issue("i1", "a", "open", 100), issue("i2", "b", "open", 200)];
+    expect(recentOpenIssues(issues, list).map((r) => r.issue.id)).toEqual(["i2"]);
+  });
 });

@@ -6,6 +6,8 @@ import type { Issue, Project } from "@/domain";
  * status — adding is what "used" means here, not resolving). Projects never
  * added to follow, A→Z. Derived from the data rather than stored per device,
  * so the web and Android pickers agree. Pure; `issues` is the live list.
+ * Archived projects are left out: you restore one before filing into it from
+ * a picker (its own page still has a composer).
  */
 export function projectsByRecentUse(
   projects: readonly Project[],
@@ -21,7 +23,7 @@ export function projectsByRecentUse(
   const byName = (a: Project, b: Project) =>
     a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 
-  return [...projects].sort((a, b) => {
+  return projects.filter((p) => p.lifecycle !== "archived").sort((a, b) => {
     const av = lastAdded.get(a.id);
     const bv = lastAdded.get(b.id);
     if (av !== undefined && bv !== undefined) return bv - av || byName(a, b);

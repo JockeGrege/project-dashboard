@@ -6,7 +6,7 @@ import {
   paginate,
   recentOpenIssues,
   issueTimeLabel,
-  sortProjects,
+  boardProjects,
 } from "@/selectors";
 import {
   Eyebrow,
@@ -39,7 +39,7 @@ export function Dashboard() {
   );
 
   const ordered = useMemo(
-    () => sortProjects(projects, issues, settings.sortOrder, now),
+    () => boardProjects(projects, issues, settings.sortOrder, now),
     [projects, issues, settings.sortOrder, now],
   );
 

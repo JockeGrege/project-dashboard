@@ -15,7 +15,8 @@ export interface RecentOptions {
  *    "when did I write this"; sorting by last-modified would let a typo fix on an
  *    old issue jump to the top and break recall.
  *  - Resolved issues are excluded unless `includeResolved`.
- *  - Issues whose project is missing (deleted) are dropped.
+ *  - Issues whose project is missing (deleted) or archived are dropped.
+ *    Inactive projects' issues stay: the project is only paused.
  *  - Capped at `limit` (default 100).
  */
 export function recentOpenIssues(
@@ -31,7 +32,7 @@ export function recentOpenIssues(
   for (const issue of issues) {
     if (!includeResolved && !isUnresolved(issue.status)) continue;
     const project = byId.get(issue.projectId);
-    if (!project) continue;
+    if (!project || project.lifecycle === "archived") continue;
     rows.push({ issue, project });
   }
 
