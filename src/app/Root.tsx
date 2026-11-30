@@ -8,10 +8,14 @@ import { createAppUploader } from "./create-uploader";
 import { AuthGate } from "./AuthGate";
 import { ToastProvider } from "./toast";
 import { router } from "./router";
+import { AccountContext, type Account } from "./account-context";
 
-function Shell({ store }: { store: Store }) {
+const NO_ACCOUNT: Account = { email: null, signOut: null };
+
+function Shell({ store, account = NO_ACCOUNT }: { store: Store; account?: Account }) {
   const uploader = useMemo(() => createAppUploader(), []);
   return (
+    <AccountContext.Provider value={account}>
     <StoreProvider store={store}>
       <ImageUploaderProvider uploader={uploader}>
         <ToastProvider>
@@ -19,6 +23,7 @@ function Shell({ store }: { store: Store }) {
         </ToastProvider>
       </ImageUploaderProvider>
     </StoreProvider>
+    </AccountContext.Provider>
   );
 }
 
@@ -35,5 +40,5 @@ export function Root() {
   );
 
   if (memoryStore) return <Shell store={memoryStore} />;
-  return <AuthGate render={(store) => <Shell store={store} />} />;
+  return <AuthGate render={(store, account) => <Shell store={store} account={account} />} />;
 }

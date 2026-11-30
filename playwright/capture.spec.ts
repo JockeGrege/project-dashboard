@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
 test("file an idea with the keyboard and see it in the feed", async ({ page }) => {
@@ -503,4 +504,33 @@ test("purge in Settings removes deleted projects for good", async ({ page }) => 
   await page.getByRole("alertdialog").getByRole("button", { name: "Purge" }).click();
   await expect(page.getByText("Purged 1 project and 4 issues")).toBeVisible();
   await expect(page.getByText(/Deleted projects:\s*0\s*· issues:\s*0/)).toBeVisible();
+});
+
+test("the board shows the app version under the feed", async ({ page }) => {
+  const { version } = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+  await page.goto("/#/");
+  await expect(page.getByText(`offline demo · v${version}`, { exact: true })).toBeVisible();
+});
+
+test("picking an issue in search scrolls to it and highlights it", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.goto("/#/");
+  await page.locator("body").press("Meta+k");
+  await page.getByPlaceholder("Search projects and issues…").fill("profile the cold");
+  await page.getByRole("button", { name: /profile the cold start/ }).click();
+
+  const row = page.locator("li[data-issue-id]").filter({ hasText: "profile the cold start" });
+  await expect(row).toHaveAttribute("data-flash", "true");
+  await expect(row).toBeInViewport();
+  // The parameter is dropped once used, so a refresh won't jump again.
+  await expect(page).not.toHaveURL(/issue=/);
+  await expect(row).not.toHaveAttribute("data-flash", "true", { timeout: 4000 });
+});
+
+test("an issue in the recent feed opens its project scrolled to it", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 420 });
+  await page.goto("/#/");
+  await page.getByRole("link", { name: /profile the cold start/ }).click();
+  const row = page.locator("li[data-issue-id]").filter({ hasText: "profile the cold start" });
+  await expect(row).toBeInViewport();
 });

@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ISSUE_STATUSES, TAG_LIST, type IssueStatus, type TagFilter } from '@core/domain';
+import { ISSUE_STATUSES, TAG_LIST, type Issue, type IssueStatus, type TagFilter } from '@core/domain';
 import { filterProjectIssues } from '@core/selectors/filter-project-issues';
 import { monogram } from '@core/selectors/monogram';
 
@@ -44,7 +44,7 @@ const GUTTER_OFFSET = BrandSpace[2] + STAMP_WIDTH;
 
 /** Native counterpart of the web's ProjectDetail screen. */
 export default function ProjectScreen() {
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  const { id = '', issue: target } = useLocalSearchParams<{ id: string; issue?: string }>();
   const { projects, issues } = useStore();
   const store = useStoreApi();
   const insets = useSafeAreaInsets();
@@ -59,6 +59,40 @@ export default function ProjectScreen() {
 
   const project = projects.find((p) => p.id === id) ?? null;
   const list = useMemo(() => filterProjectIssues(issues, id, { tag, status }), [issues, id, tag, status]);
+
+  // Arriving from search or the feed with an issue: scroll to it and flash it
+  // once (web: ProjectDetail), then drop the param so it doesn't repeat.
+  const listRef = useRef<FlatList<Issue>>(null);
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const targetExists = !!target && issues.some((i) => i.id === target && i.projectId === id);
+  const targetIndex = target ? list.findIndex((i) => i.id === target) : -1;
+  // A filter hides it: show everything (adjusting state during render, as
+  // React recommends, rather than in an effect).
+  if (targetExists && targetIndex === -1 && (tag !== 'all' || status !== 'all')) {
+    setTag('all');
+    setStatus('all');
+  }
+  useEffect(() => {
+    if (!target) return;
+    if (!targetExists) {
+      router.setParams({ issue: undefined });
+      return;
+    }
+    const index = targetIndex;
+    if (index === -1) return;
+    // Give the header (composer, filters) a frame to lay out first.
+    const t = setTimeout(() => {
+      listRef.current?.scrollToIndex({ index, viewPosition: 0.3, animated: true });
+      setFlashId(target);
+      router.setParams({ issue: undefined });
+    }, 150);
+    return () => clearTimeout(t);
+  }, [target, targetExists, targetIndex]);
+  useEffect(() => {
+    if (!flashId) return;
+    const t = setTimeout(() => setFlashId(null), 2000);
+    return () => clearTimeout(t);
+  }, [flashId]);
 
   if (!project) {
     return (
@@ -195,13 +229,23 @@ export default function ProjectScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.screen}>
       <FlatList
+        ref={listRef}
         data={list}
+        extraData={flashId}
+        // Rows vary in height, so a far jump can miss: get close, then retry.
+        onScrollToIndexFailed={(info) => {
+          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+          setTimeout(
+            () => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.3, animated: true }),
+            120,
+          );
+        }}
         keyExtractor={(i) => i.id}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BrandSpace[6] }]}
         ListHeaderComponent={header}
         renderItem={({ item }) => (
-          <View style={styles.gutter}>
+          <View style={[styles.gutter, item.id === flashId && styles.flash]}>
             <View style={styles.gutterInner}>
               <IssueListRow issue={item} now={now} />
             </View>
@@ -358,6 +402,7 @@ const styles = StyleSheet.create({
     color: Brand.ink500,
   },
   gutter: { marginLeft: GUTTER_OFFSET, borderLeftWidth: 1, borderLeftColor: Brand.rule },
+  flash: { backgroundColor: Brand.vault600 },
   gutterInner: { marginLeft: -GUTTER_OFFSET - 1 },
   empty: { fontFamily: BrandFont.body, fontSize: 14, color: Brand.ink300, paddingVertical: BrandSpace[4] },
   muted: { fontFamily: BrandFont.body, fontSize: 15, color: Brand.ink300, textAlign: 'center' },

@@ -28,7 +28,7 @@ export function CommandSearch({ onClose }: { onClose: () => void }) {
       ...i.slice(0, 8).map((row) => ({
         key: `i-${row.issue.id}`,
         kind: "issue" as const,
-        to: `/project/${row.project.id}`,
+        to: `/project/${row.project.id}?issue=${row.issue.id}`,
         row,
       })),
     ];

@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
 import { tokensToCss } from "./src/design/tokens";
+import pkg from "./package.json" with { type: "json" };
 
 // Serves the shared design tokens (src/design/tokens.ts — also read by the
 // Android app) as CSS custom properties, without a generated file in git.
@@ -23,6 +24,8 @@ const base = process.env.VITE_BASE ?? "/project-dashboard/";
 
 export default defineConfig({
   base,
+  // The one version number (root package.json), baked in at build time.
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     designTokens(),
     react(),

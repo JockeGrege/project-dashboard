@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import type { IssueStatus, TagFilter } from "@/domain";
 import { ISSUE_STATUSES, TAG_LIST } from "@/domain";
 import { useStore, useStoreApi } from "@/store";
@@ -52,6 +52,40 @@ export function ProjectDetail() {
     () => filterProjectIssues(issues, id, { tag, status }),
     [issues, id, tag, status],
   );
+
+  // Arriving from search or the feed with ?issue=…: scroll that row into view
+  // and flash it once, then drop the parameter so a re-render doesn't scroll
+  // again. A filter hiding it is reset first.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const target = searchParams.get("issue");
+  const [flashId, setFlashId] = useState<string | null>(null);
+  const targetExists =
+    !!target && issues.some((i) => i.id === target && i.projectId === id);
+  const targetShown = !!target && list.some((i) => i.id === target);
+  // A filter hides it: show everything (adjusting state during render, as
+  // React recommends, rather than in an effect).
+  if (targetExists && !targetShown && (tag !== "all" || status !== "all")) {
+    setTag("all");
+    setStatus("all");
+  }
+  useEffect(() => {
+    if (!target) return;
+    if (!targetExists) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
+    if (!targetShown) return;
+    const row = document.querySelector(`[data-issue-id="${CSS.escape(target)}"]`);
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    row?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    setFlashId(target);
+    setSearchParams({}, { replace: true });
+  }, [target, targetExists, targetShown, setSearchParams]);
+  useEffect(() => {
+    if (!flashId) return;
+    const t = window.setTimeout(() => setFlashId(null), 2000);
+    return () => window.clearTimeout(t);
+  }, [flashId]);
 
   if (!project) {
     return (
@@ -182,7 +216,12 @@ export function ProjectDetail() {
       ) : (
         <ul className={styles.rows}>
           {list.map((issue) => (
-            <li key={issue.id} className={styles.rowWrap}>
+            <li
+              key={issue.id}
+              className={styles.rowWrap}
+              data-issue-id={issue.id}
+              data-flash={flashId === issue.id || undefined}
+            >
               <IssueListRow issue={issue} now={now} />
             </li>
           ))}

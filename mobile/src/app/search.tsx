@@ -34,8 +34,12 @@ export default function SearchScreen() {
   }, [query, projects, issues]);
 
   // Replace the search modal with the project, so Back returns to the board.
-  const open = (projectId: string) =>
-    router.replace({ pathname: '/project/[id]', params: { id: projectId } });
+  // An issue hit passes the issue along, so the project screen scrolls to it.
+  const open = (projectId: string, issueId?: string) =>
+    router.replace({
+      pathname: '/project/[id]',
+      params: issueId ? { id: projectId, issue: issueId } : { id: projectId },
+    });
 
   return (
     <SafeAreaView edges={['top', 'bottom']} style={styles.screen}>
@@ -85,7 +89,7 @@ export default function SearchScreen() {
           ) : (
             <Pressable
               accessibilityRole="button"
-              onPress={() => open(item.row.project.id)}
+              onPress={() => open(item.row.project.id, item.row.issue.id)}
               style={({ pressed }) => [styles.result, styles.issueResult, pressed && styles.pressed]}>
               <Text
                 style={[

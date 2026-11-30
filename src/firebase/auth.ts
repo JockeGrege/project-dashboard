@@ -18,6 +18,14 @@ export interface AuthState {
    * and `firestore.rules`. Enforcement is skipped until the value is set.
    */
   unpinnedUid: string | null;
+  /** The signed-in account's email, shown with the version under the feed. */
+  email: string | null;
+  /**
+   * True right after a Google account that isn't this board's owner tried to
+   * sign in (and was signed straight back out), so the sign-in screen can say
+   * why instead of looking like nothing happened.
+   */
+  rejected: boolean;
 }
 
 const provider = new GoogleAuthProvider();
@@ -36,25 +44,30 @@ export function signOut(): Promise<void> {
  */
 export function onAuthChange(listener: (state: AuthState) => void): () => void {
   const { allowedUid } = getRuntimeEnv();
+  let rejectedJustNow = false;
 
   return onAuthStateChanged(getAuthClient(), (user: User | null) => {
     if (!user) {
-      listener({ uid: null, ready: true, unpinnedUid: null });
+      // The sign-out that follows a rejection also lands here; keep the flag
+      // so the message survives it.
+      listener({ uid: null, ready: true, unpinnedUid: null, email: null, rejected: rejectedJustNow });
+      rejectedJustNow = false;
       return;
     }
 
     if (allowedUid === null) {
       // Not configured yet — surface the UID instead of enforcing.
-      listener({ uid: user.uid, ready: true, unpinnedUid: user.uid });
+      listener({ uid: user.uid, ready: true, unpinnedUid: user.uid, email: user.email, rejected: false });
       return;
     }
 
     if (user.uid !== allowedUid) {
+      rejectedJustNow = true;
       void fbSignOut(getAuthClient());
-      listener({ uid: null, ready: true, unpinnedUid: null });
+      listener({ uid: null, ready: true, unpinnedUid: null, email: null, rejected: true });
       return;
     }
 
-    listener({ uid: user.uid, ready: true, unpinnedUid: null });
+    listener({ uid: user.uid, ready: true, unpinnedUid: null, email: user.email, rejected: false });
   });
 }

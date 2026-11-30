@@ -171,7 +171,16 @@ export default function BoardScreen() {
           {showResolved ? 'No issues filed yet.' : "Nothing open. Every idea you've filed is done or dismissed."}
         </Text>
       ) : (
-        feed.map((row) => <FeedRow key={row.issue.id} row={row} now={now} onPress={() => open(row.project)} />)
+        feed.map((row) => (
+          <FeedRow
+            key={row.issue.id}
+            row={row}
+            now={now}
+            onPress={() =>
+              router.push({ pathname: '/project/[id]', params: { id: row.project.id, issue: row.issue.id } })
+            }
+          />
+        ))
       )}
       <Text style={styles.footer}>
         {user.email ?? user.uid} · v{getAppVersion()} ·{' '}
